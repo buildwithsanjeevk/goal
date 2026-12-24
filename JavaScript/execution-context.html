@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07111f">
+  <title>JavaScript Execution Context — Interview Guide</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --panel: #0d1b2e;
+      --panel-2: #111f35;
+      --line: #233653;
+      --text: #edf5ff;
+      --muted: #a6b7cd;
+      --cyan: #69d6ff;
+      --green: #72e6bd;
+      --yellow: #ffd166;
+      --pink: #ff8fa3;
+      --purple: #b69cff;
+      --code: #d7e8ff;
+      --shadow: 0 20px 60px rgba(0, 0, 0, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(105, 214, 255, 0.10), transparent 28rem),
+        radial-gradient(circle at 90% 20%, rgba(182, 156, 255, 0.08), transparent 24rem),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.65;
+    }
+
+    a { color: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+
+    .progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 100;
+      height: 3px;
+      width: 0;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 920px);
+      gap: 48px;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 28px;
+      align-self: start;
+      height: calc(100vh - 56px);
+      display: flex;
+      flex-direction: column;
+      padding: 22px;
+      border: 1px solid rgba(105, 214, 255, 0.10);
+      border-radius: 18px;
+      background: rgba(13, 27, 46, 0.88);
+      backdrop-filter: blur(16px);
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--cyan);
+      color: #05111d;
+      font-size: 20px;
+    }
+
+    nav {
+      overflow-y: auto;
+      padding-right: 8px;
+    }
+    nav a {
+      display: block;
+      margin: 3px 0;
+      padding: 7px 10px;
+      border-left: 2px solid transparent;
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 13px;
+      text-decoration: none;
+      transition: 180ms ease;
+    }
+    nav a:hover, nav a.active {
+      border-left-color: var(--cyan);
+      background: rgba(105, 214, 255, 0.07);
+      color: var(--text);
+    }
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    main { min-width: 0; }
+    header {
+      min-height: 460px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 64px 58px;
+      border: 1px solid rgba(105, 214, 255, 0.12);
+      border-radius: 24px;
+      background:
+        linear-gradient(135deg, rgba(105, 214, 255, 0.10), transparent 45%),
+        rgba(13, 27, 46, 0.78);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+    header::after {
+      content: "";
+      position: absolute;
+      right: -70px;
+      bottom: -140px;
+      width: 360px;
+      height: 360px;
+      border: 1px solid rgba(105, 214, 255, 0.12);
+      border-radius: 50%;
+      box-shadow: 0 0 0 38px rgba(105, 214, 255, 0.025), 0 0 0 76px rgba(105, 214, 255, 0.018);
+    }
+    .eyebrow {
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    h1 {
+      max-width: 760px;
+      margin: 12px 0 18px;
+      font-size: clamp(44px, 7vw, 78px);
+      line-height: 1.02;
+      letter-spacing: -0.055em;
+    }
+    .subtitle {
+      max-width: 650px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 18px;
+    }
+    .headline-answer {
+      max-width: 720px;
+      margin-top: 28px;
+      padding: 14px 18px;
+      border-left: 3px solid var(--cyan);
+      border-radius: 0 10px 10px 0;
+      background: rgba(105, 214, 255, 0.07);
+      color: #dff6ff;
+      font-size: 16px;
+    }
+
+    section {
+      scroll-margin-top: 24px;
+      margin-top: 22px;
+      padding: 38px 42px;
+      border: 1px solid rgba(167, 183, 205, 0.10);
+      border-radius: 18px;
+      background: rgba(13, 27, 46, 0.66);
+    }
+    section h2 {
+      margin: 0 0 18px;
+      font-size: 32px;
+      line-height: 1.2;
+      letter-spacing: -0.035em;
+    }
+    section h3 {
+      margin: 28px 0 10px;
+      color: #dfeeff;
+      font-size: 20px;
+    }
+    section p { margin: 8px 0 14px; }
+    .lead { color: #c7d5e6; font-size: 17px; }
+    .muted { color: var(--muted); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .card {
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(17, 31, 53, 0.72);
+    }
+    .card strong {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--cyan);
+    }
+
+    .definition {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 14px;
+      align-items: start;
+      margin: 16px 0;
+      padding: 16px;
+      border: 1px solid rgba(114, 230, 189, 0.16);
+      border-radius: 12px;
+      background: rgba(114, 230, 189, 0.055);
+    }
+    .definition-num {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--green);
+      color: #07111f;
+      font-weight: 900;
+    }
+
+    .diagram {
+      display: grid;
+      grid-template-columns: 1fr 60px 1fr;
+      gap: 10px;
+      align-items: stretch;
+      margin: 20px 0;
+    }
+    .stack-box {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel-2);
+    }
+    .stack-box h3 { margin: 0 0 12px; }
+    .arrow {
+      display: grid;
+      place-items: center;
+      color: var(--cyan);
+      font-size: 28px;
+    }
+    .record {
+      display: block;
+      margin: 8px 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #091426;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+    }
+
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 18px 0;
+    }
+    .timeline-step {
+      position: relative;
+      padding: 17px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel-2);
+    }
+    .timeline-step b {
+      display: block;
+      color: var(--yellow);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    pre {
+      position: relative;
+      margin: 14px 0;
+      padding: 18px;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #06101e;
+      color: var(--code);
+      line-height: 1.55;
+      tab-size: 2;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13.5px;
+    }
+    p code, li code {
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: rgba(105, 214, 255, 0.08);
+      color: var(--cyan);
+    }
+    .copy {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #111f35;
+      color: var(--muted);
+      padding: 5px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .copy:hover { color: var(--text); }
+
+    ul, ol { padding-left: 22px; }
+    li { margin: 7px 0; }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag {
+      padding: 5px 9px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .compare {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 14px;
+    }
+    .compare th, .compare td {
+      border: 1px solid var(--line);
+      padding: 11px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .compare th {
+      background: var(--panel-2);
+      color: var(--cyan);
+    }
+
+    details {
+      margin: 10px 0;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(17, 31, 53, 0.50);
+    }
+    summary {
+      padding: 13px 16px;
+      cursor: pointer;
+      color: #dcecff;
+      font-weight: 700;
+    }
+    details div {
+      padding: 0 16px 14px;
+      color: var(--muted);
+    }
+    details[open] summary { color: var(--green); }
+
+    .answer-bar {
+      margin: 16px 0;
+      padding: 16px 18px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, rgba(114, 230, 189, 0.10), rgba(105, 214, 255, 0.05));
+      border: 1px solid rgba(114, 230, 189, 0.16);
+    }
+    .answer-bar b { color: var(--green); }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; padding: 16px; }
+      .sidebar {
+        position: relative;
+        top: 0;
+        height: auto;
+        padding: 12px 14px;
+      }
+      nav {
+        display: flex;
+        overflow-x: auto;
+        padding-bottom: 4px;
+      }
+      nav a {
+        flex: 0 0 auto;
+        border-left: 0;
+        border-bottom: 2px solid transparent;
+      }
+      nav a:hover, nav a.active { border-bottom-color: var(--cyan); border-left-color: transparent; }
+      .sidebar-footer { display: none; }
+    }
+    @media (max-width: 680px) {
+      header { min-height: 390px; padding: 38px 24px; }
+      h1 { font-size: 48px; }
+      section { padding: 28px 20px; }
+      .grid, .timeline, .diagram { grid-template-columns: 1fr; }
+      .arrow { height: 30px; transform: rotate(90deg); }
+      .compare { display: block; overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress"></div>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">JS</div>
+        <span>Interview Notes</span>
+      </div>
+      <nav id="nav">
+        <a href="#overview">1. Overview</a>
+        <a href="#mental-model">2. Mental Model</a>
+        <a href="#execution-stack">3. Execution Stack</a>
+        <a href="#creation-phase">4. Creation Phase</a>
+        <a href="#execution-phase">5. Execution Phase</a>
+        <a href="#scope">6. Scope &amp; Lexical Environment</a>
+        <a href="#hoisting">7. Hoisting</a>
+        <a href="#closures">8. Closures</a>
+        <a href="#this">9. The <code>this</code> Keyword</a>
+        <a href="#nodejs">10. Node.js Context</a>
+        <a href="#examples">11. Interview Examples</a>
+        <a href="#mistakes">12. Common Mistakes</a>
+        <a href="#questions">13. Rapid-Fire Q&amp;A</a>
+      </nav>
+      <div class="sidebar-footer">Execution Context · JavaScript + Node.js</div>
+    </aside>
+
+    <main>
+      <header>
+        <div class="eyebrow">Core JavaScript Concept</div>
+        <h1>Execution Context</h1>
+        <p class="subtitle">The environment in which JavaScript code is evaluated and executed.</p>
+        <div class="headline-answer">
+          <strong>One-line answer:</strong> An Execution Context is the internal environment that tracks variable bindings, scope, and the value of <code>this</code> for a JavaScript program or function while it runs.
+        </div>
+      </header>
+
+      <section id="overview">
+        <h2>1. High-Level Overview</h2>
+        <p class="lead">JavaScript creates an Execution Context whenever code needs to run. You do not create it directly; the engine creates and manages it internally.</p>
+        <div class="grid">
+          <div class="card"><strong>Global Context</strong>Created once for the script. It creates the global object and connects global <code>var</code> bindings to it in browsers.</div>
+          <div class="card"><strong>Function Context</strong>Created each time a function is invoked. It is unique for that invocation and is destroyed after return unless its closure is retained.</div>
+          <div class="card"><strong>Module Context</strong>A module has its own top-level scope and lexical bindings. It is not the browser's global context.</div>
+          <div class="card"><strong>Eval Context</strong>Created by <code>eval()</code>, but generally avoid it because it makes code difficult to analyze and may introduce security/performance risks.</div>
+        </div>
+        <h3>It answers three questions</h3>
+        <div class="timeline">
+          <div class="timeline-step"><b>1 · Where?</b>Lexical environment and scope chain</div>
+          <div class="timeline-step"><b>2 · What?</b>Variable, function, and parameter bindings</div>
+          <div class="timeline-step"><b>3 · Who?</b>How <code>this</code> is determined</div>
+        </div>
+      </section>
+
+      <section id="mental-model">
+        <h2>2. Mental Model</h2>
+        <p class="lead">Think of an Execution Context as a frame in a call stack, together with the lexical environment where that frame looks up variables.</p>
+        <div class="diagram">
+          <div class="stack-box">
+            <h3>Execution Context</h3>
+            <span class="record">Lexical Environment</span>
+            <span class="record">Variable Environment</span>
+            <span class="record">This Binding</span>
+          </div>
+          <div class="arrow">→</div>
+          <div class="stack-box">
+            <h3>Lexical Environment</h3>
+            <span class="record">Environment Record</span>
+            <span class="record">Outer Environment Reference</span>
+          </div>
+        </div>
+        <p><strong>Execution Context</strong> is a conceptual/ECMAScript specification model. A JavaScript engine may implement it differently internally.</p>
+      </section>
+
+      <section id="execution-stack">
+        <h2>3. Call Stack and Execution Context</h2>
+        <p>The call stack is an ordered list of currently active Execution Contexts. The context on top is running.</p>
+<pre><code>function first() {
+  console.log("first");
+  second();
+  console.log("first done");
+}
+
+function second() {
+  console.log("second");
+}
+
+first();
+
+// Stack:
+// [Global]
+// [Global, first]
+// [Global, first, second]
+// [Global, first]
+// [Global]</code></pre>
+        <ul>
+          <li>Calling a function pushes its context onto the stack.</li>
+          <li>Returning pops the context from the stack.</li>
+          <li>The engine resumes the previous context.</li>
+          <li>Deep recursion can overflow the stack.</li>
+        </ul>
+      </section>
+
+      <section id="creation-phase">
+        <h2>4. Creation Phase</h2>
+        <p class="lead">Before executing line-by-line code, JavaScript creates bindings for the context.</p>
+        <div class="definition">
+          <div class="definition-num">1</div>
+          <div><strong>Create the lexical environment</strong><br><span class="muted">Set up bindings and connect to the outer environment.</span></div>
+        </div>
+        <div class="definition">
+          <div class="definition-num">2</div>
+          <div><strong>Collect declarations</strong><br><span class="muted">Function declarations are installed immediately. Parameter bindings are initialized.</span></div>
+        </div>
+        <div class="definition">
+          <div class="definition-num">3</div>
+          <div><strong>Initialize variables</strong><br><span class="muted"><code>var</code> becomes <code>undefined</code>; <code>let</code>/<code>const</code> enter the TDZ without being usable.</span></div>
+        </div>
+        <div class="definition">
+          <div class="definition-num">4</div>
+          <div><strong>Determine <code>this</code></strong><br><span class="muted">The binding is selected according to the call form.</span></div>
+        </div>
+      </section>
+
+      <section id="execution-phase">
+        <h2>5. Execution Phase</h2>
+        <p>After creation, the engine executes statements sequentially, assigning values and resolving identifiers.</p>
+<pre><button class="copy">Copy</button><code>var x = 10;
+
+function add(a) {
+  var y = x + a;
+  return y;
+}
+
+console.log(add(5));</code></pre>
+        <ol>
+          <li>Global context is created. <code>x</code> and <code>add</code> bindings are established.</li>
+          <li><code>x</code> is assigned <code>10</code>; the <code>add</code> function object is created.</li>
+          <li><code>add(5)</code> creates a new function context.</li>
+          <li><code>a</code> is bound to <code>5</code>; <code>y</code> is initially <code>undefined</code> during creation.</li>
+          <li><code>x</code> is resolved in the outer global environment; <code>x + a</code> is <code>15</code>.</li>
+          <li><code>y</code> becomes <code>15</code>, which is returned and printed.</li>
+        </ol>
+      </section>
+
+      <section id="scope">
+        <h2>6. Scope and Lexical Environment</h2>
+        <p class="lead">Scope is determined by source-code location, not by the location or timing of a function call.</p>
+        <div class="grid">
+          <div class="card"><strong>Environment Record</strong>Stores bindings: names and their values or references.</div>
+          <div class="card"><strong>Outer Reference</strong>Points to the lexical environment that enclosed the function's definition.</div>
+          <div class="card"><strong>Scope Chain</strong>The engine checks the current environment, then each outer environment until found or exhausted.</div>
+          <div class="card"><strong>Lexical Scope</strong>Nested functions can access bindings in their enclosing source scope.</div>
+        </div>
+<pre><button class="copy">Copy</button><code>const city = "Chennai";
+
+function outer() {
+  const state = "Tamil Nadu";
+
+  function inner() {
+    console.log(city, state);
+  }
+
+  inner();
+}
+
+outer(); // Chennai Tamil Nadu</code></pre>
+        <p>Resolution: <code>inner</code> environment → <code>outer</code> environment → global environment.</p>
+      </section>
+
+      <section id="hoisting">
+        <h2>7. Hoisting Explained via Creation Phase</h2>
+        <p>Hoisting is the observable result of binding declarations during context creation. It is not “moving code to the top.”</p>
+        <table class="compare">
+          <thead><tr><th>Declaration</th><th>Creation behavior</th><th>Before initialization</th></tr></thead>
+          <tbody>
+            <tr><td><code>function f(){}</code></td><td>Function object binding created</td><td>Callable</td></tr>
+            <tr><td><code>var x</code></td><td>Binding created</td><td><code>undefined</code></td></tr>
+            <tr><td><code>let x</code></td><td>Binding created uninitialized</td><td>TDZ; access throws</td></tr>
+            <tr><td><code>const x</code></td><td>Binding created uninitialized</td><td>TDZ; access throws</td></tr>
+            <tr><td><code>class X</code></td><td>Binding created uninitialized</td><td>TDZ; access throws</td></tr>
+          </tbody>
+        </table>
+<pre><button class="copy">Copy</button><code>console.log(a); // undefined
+console.log(b); // ReferenceError
+
+var a = 1;
+let b = 2;</code></pre>
+        <div class="answer-bar"><b>Interview phrasing:</b> “Hoisting is binding setup during the creation phase. <code>var</code>, <code>let</code>, <code>const</code>, function declarations, classes, and parameters are handled differently.”</div>
+      </section>
+
+      <section id="closures">
+        <h2>8. Closures and Retained Context</h2>
+        <p>A closure is created when a function retains access to bindings from its lexical environment after the outer function's context is no longer on the call stack.</p>
+<pre><button class="copy">Copy</button><code>function createCounter() {
+  let count = 0;
+
+  return function () {
+    count++;
+    return count;
+  };
+}
+
+const counter = createCounter();
+console.log(counter()); // 1
+console.log(counter()); // 2</code></pre>
+        <p>The outer context's environment record remains reachable through the returned function, even though it is no longer active on the stack.</p>
+        <p><strong>Important:</strong> Closures do not retain the entire Execution Context object. They retain the lexical environment bindings needed by the closure.</p>
+      </section>
+
+      <section id="this">
+        <h2>9. The <code>this</code> Keyword</h2>
+        <p>In the <code>this</code> binding is set from the call, while lexical scope is determined statically. Arrow functions are the exception: they capture the surrounding lexical <code>this</code>.</p>
+        <table class="compare">
+          <thead><tr><th>Call form</th><th><code>this</code> binding</th></tr></thead>
+          <tbody>
+            <tr><td>Method call: <code>obj.method()</code></td><td><code>obj</code></td></tr>
+            <tr><td>Plain call: <code>fn()</code></td><td>Undefined in strict mode; global object in sloppy mode (browser/Node behavior varies)</td></tr>
+            <tr><td><code>new Fn()</code></td><td>Newly created instance</td></tr>
+            <tr><td><code>call/apply/bind</code></td><td>Explicitly supplied object</td></tr>
+            <tr><td>Arrow function</td><td>Inherited lexically; cannot be rebound with <code>call</code></td></tr>
+          </tbody>
+        </table>
+<pre><button class="copy">Copy</button><code>const user = {
+  name: "Asha",
+  regular() {
+    console.log(this.name);
+  },
+  arrow: () => console.log(this.name)
+};
+
+user.regular(); // Asha
+user.arrow();   // undefined or surrounding module/global this</code></pre>
+      </section>
+
+      <section id="nodejs">
+        <h2>10. Execution Context in Node.js</h2>
+        <p>Node.js runs JavaScript in a server-side runtime and wraps CommonJS modules in a function-like module wrapper.</p>
+<pre><button class="copy">Copy</button><code>(function (exports, require, module, __filename, __dirname) {
+  // Your module code runs here
+});</code></pre>
+        <ul>
+          <li><code>exports</code>, <code>require</code>, <code>module</code>, <code>__filename</code>, and <code>__dirname</code> are module wrapper bindings.</li>
+          <li>CommonJS module code is scoped to the wrapper, not a shared global context.</li>
+          <li>Top-level <code>var</code> in CommonJS is module-scoped, unlike a browser script.</li>
+          <li>ES modules have separate lexical module scope and live bindings.</li>
+          <li>The async Node.js runtime can switch Execution Context through promises, callbacks, timers, I/O, and <code>AsyncLocalStorage</code>.</li>
+        </ul>
+        <h3>AsyncLocalStorage mental model</h3>
+        <p><code>AsyncLocalStorage</code> preserves request-scoped context across an async chain. It is useful for trace IDs or per-request values, not for storing mutable shared application state.</p>
+      </section>
+
+      <section id="examples">
+        <h2>11. Interview Examples</h2>
+        <details open>
+          <summary>Example 1: Output</summary>
+          <div>
+<pre><code>var name = "Global";
+
+function show() {
+  console.log(name);
+  var name = "Local";
+}
+
+show(); // undefined</code></pre>
+            <p>During <code>show</code>'s creation, <code>name</code> is bound to <code>undefined</code> in the function context. The global binding is hidden by it.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Example 2: let with loop closure</summary>
+          <div>
+<pre><code>for (let i = 0; i < 3; i++) {
+  setTimeout(() => console.log(i), 0);
+}
+// 0 1 2</code></pre>
+            <p><code>let</code> creates a separate per-iteration binding in modern JavaScript. Each callback closes over a different binding.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Example 3: var loop closure</summary>
+          <div>
+<pre><code>for (var i = 0; i < 3; i++) {
+  setTimeout(() => console.log(i), 0);
+}
+// 3 3 3</code></pre>
+            <p><code>var i</code> belongs to one function/global environment binding, so callbacks observe the final value.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Example 4: Temporal Dead Zone</summary>
+          <div>
+<pre><code>function test() {
+  console.log(value);
+  let value = 42;
+}
+
+test(); // ReferenceError</code></pre>
+            <p>The binding exists from context creation, but it is uninitialized until the <code>let</code> declaration executes.</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="mistakes">
+        <h2>12. Common Interview Mistakes</h2>
+        <div class="grid">
+          <div class="card"><strong>Wrong</strong>“Variables are stored in Execution Context.”<br><br><span class="muted">Better: variable bindings are stored in Environment Records associated with the context.</span></div>
+          <div class="card"><strong>Wrong</strong>“Hoisting moves declarations to the top.”<br><br><span class="muted">Better: declaration binding is established during creation phase.</span></div>
+          <div class="card"><strong>Wrong</strong>“Every function context has a call stack of its own.”<br><br><span class="muted">Better: the engine shares one call stack; each active context is a frame.</span></div>
+          <div class="card"><strong>Wrong</strong>“Execution Context and scope are identical.”<br><br><span class="muted">Better: scope is lexical visibility; context is the runtime environment including bindings and <code>this</code>.</span></div>
+        </div>
+      </section>
+
+      <section id="questions">
+        <h2>13. Rapid-Fire Q&amp;A</h2>
+        <details open>
+          <summary>What is an Execution Context?</summary>
+          <div>An internal runtime environment for evaluating code, containing variable bindings, lexical environment, scope chain, and the <code>this</code> binding.</div>
+        </details>
+        <details>
+          <summary>How many types are there?</summary>
+          <div>Conceptually: global, function, and eval contexts; modules and other specialized contexts are also commonly discussed.</div>
+        </details>
+        <details>
+          <summary>What happens when a function is called?</summary>
+          <div>A new function Execution Context is created and pushed onto the call stack. It has its own bindings, outer reference, and <code>this</code>; return pops it.</div>
+        </details>
+        <details>
+          <summary>What is the difference between creation and execution phase?</summary>
+          <div>The creation phase initializes declarations and environments. The execution phase runs code line by line and assigns values.</div>
+        </details>
+        <details>
+          <summary>What is a lexical environment?</summary>
+          <div>A structure made of an Environment Record and a reference to the outer lexical environment. It defines identifier lookup.</div>
+        </details>
+        <details>
+          <summary>What is a closure?</summary>
+          <div>A function plus the lexical environment that it retains and can access after outer execution.</div>
+        </details>
+        <details>
+          <summary>How does <code>this</code> relate to Execution Context?</summary>
+          <div><code>this</code> is a binding determined for the context based on how code is invoked. Arrow functions instead use lexical <code>this</code>.</div>
+        </details>
+        <details>
+          <summary>How is Execution Context relevant to Node.js?</summary>
+          <div>It explains module scope, function invocation, this, closures, and hoisting. Node also adds module wrappers and async context propagation through runtime APIs.</div>
+        </details>
+        <div class="answer-bar"><b>Strong closing answer:</b> “Execution Context is the runtime environment behind lexical scope, hoisting, closures, and <code>this</code>. The engine creates a context, binds declarations, determines <code>this</code>, executes code, and manages active contexts through the call stack.”</div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const progress = document.getElementById("progress");
+    const navLinks = [...document.querySelectorAll("#nav a")];
+    const sections = [...document.querySelectorAll("section")];
+
+    function updateProgress() {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      progress.style.width = (scrollable > 0 ? (window.scrollY / scrollable) * 100 : 0) + "%";
+
+      let current = sections[0]?.id;
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top <= 180) current = section.id;
+      }
+      navLinks.forEach(link => {
+        link.classList.toggle("active", link.getAttribute("href") === "#" + current);
+      });
+    }
+
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    updateProgress();
+
+    document.querySelectorAll(".copy").forEach(button => {
+      button.addEventListener("click", async () => {
+        const code = button.parentElement.querySelector("code").innerText;
+        await navigator.clipboard.writeText(code);
+        button.textContent = "Copied";
+        setTimeout(() => button.textContent = "Copy", 1200);
+      });
+    });
+  </script>
+</body>
+</html>

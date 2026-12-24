@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07111f">
+  <title>JavaScript Scope — Global, Function, and Block</title>
+  <style>
+    :root {
+      --bg:#07111f;--panel:#0d1b2e;--panel-2:#111f35;--line:#233653;
+      --text:#edf5ff;--muted:#a6b7cd;--cyan:#69d6ff;--green:#72e6bd;
+      --yellow:#ffd166;--pink:#ff8fa3;--purple:#b69cff;--code:#d7e8ff;
+      --shadow:0 20px 60px rgba(0,0,0,.28);
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;min-height:100vh;color:var(--text);line-height:1.65;
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+      background:radial-gradient(circle at 15% 0%,rgba(105,214,255,.10),transparent 28rem),
+      radial-gradient(circle at 90% 20%,rgba(182,156,255,.08),transparent 24rem),var(--bg)}
+    a{color:inherit}
+    .progress{position:fixed;z-index:100;top:0;left:0;width:0;height:3px;background:linear-gradient(90deg,var(--cyan),var(--green))}
+    .layout{display:grid;grid-template-columns:260px minmax(0,920px);gap:48px;max-width:1280px;margin:auto;padding:28px}
+    .sidebar{position:sticky;top:28px;align-self:start;height:calc(100vh - 56px);display:flex;flex-direction:column;padding:22px;border:1px solid rgba(105,214,255,.10);border-radius:18px;background:rgba(13,27,46,.88);backdrop-filter:blur(16px);box-shadow:var(--shadow)}
+    .brand{display:flex;align-items:center;gap:10px;margin-bottom:18px;font-weight:800}
+    .brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--cyan);color:#05111d;font-size:16px}
+    nav{overflow-y:auto;padding-right:8px}
+    nav a{display:block;margin:3px 0;padding:7px 10px;border-left:2px solid transparent;border-radius:6px;color:var(--muted);font-size:13px;text-decoration:none;transition:.18s}
+    nav a:hover,nav a.active{border-left-color:var(--cyan);background:rgba(105,214,255,.07);color:var(--text)}
+    .sidebar-footer{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+    main{min-width:0}
+    header{min-height:460px;display:flex;flex-direction:column;justify-content:center;padding:64px 58px;border:1px solid rgba(105,214,255,.12);border-radius:24px;background:linear-gradient(135deg,rgba(105,214,255,.10),transparent 45%),rgba(13,27,46,.78);box-shadow:var(--shadow);overflow:hidden;position:relative}
+    header:after{content:"";position:absolute;right:-70px;bottom:-140px;width:360px;height:360px;border:1px solid rgba(105,214,255,.12);border-radius:50%;box-shadow:0 0 0 38px rgba(105,214,255,.025),0 0 0 76px rgba(105,214,255,.018)}
+    .eyebrow{color:var(--green);font-size:13px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+    h1{max-width:760px;margin:12px 0 18px;font-size:clamp(44px,7vw,78px);line-height:1.02;letter-spacing:-.055em}
+    .subtitle{max-width:650px;margin:0;color:var(--muted);font-size:18px}
+    .headline-answer{max-width:720px;margin-top:28px;padding:14px 18px;border-left:3px solid var(--cyan);border-radius:0 10px 10px 0;background:rgba(105,214,255,.07);font-size:16px}
+    section{scroll-margin-top:24px;margin-top:22px;padding:38px 42px;border:1px solid rgba(167,183,205,.10);border-radius:18px;background:rgba(13,27,46,.66)}
+    section h2{margin:0 0 18px;font-size:32px;line-height:1.2;letter-spacing:-.035em}
+    section h3{margin:28px 0 10px;font-size:20px}
+    section p{margin:8px 0 14px}.lead{color:#c7d5e6;font-size:17px}.muted{color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .card{padding:18px;border:1px solid var(--line);border-radius:12px;background:rgba(17,31,53,.72)}
+    .card strong{display:block;margin-bottom:5px;color:var(--cyan)}
+    .timeline{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+    .timeline-step{padding:17px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)}
+    .timeline-step b{display:block;color:var(--yellow);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+    pre{position:relative;margin:14px 0;padding:18px;overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#06101e;color:var(--code);line-height:1.55;tab-size:2}
+    code{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:13.5px}
+    p code,li code{padding:2px 5px;border-radius:5px;background:rgba(105,214,255,.08);color:var(--cyan)}
+    .copy{position:absolute;top:8px;right:8px;border:1px solid var(--line);border-radius:7px;background:#111f35;color:var(--muted);padding:5px 8px;font-size:11px;cursor:pointer}
+    .copy:hover{color:var(--text)}
+    .tags{display:flex;flex-wrap:wrap;gap:8px}.tag{padding:5px 9px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:12px}
+    .compare{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}
+    .compare th,.compare td{border:1px solid var(--line);padding:11px 12px;text-align:left;vertical-align:top}
+    .compare th{background:var(--panel-2);color:var(--cyan)}
+    details{margin:10px 0;border:1px solid var(--line);border-radius:10px;background:rgba(17,31,53,.50)}
+    summary{padding:13px 16px;cursor:pointer;color:#dcecff;font-weight:700}
+    details div{padding:0 16px 14px;color:var(--muted)}details[open] summary{color:var(--green)}
+    .answer-bar{margin:16px 0;padding:16px 18px;border-radius:12px;background:linear-gradient(90deg,rgba(114,230,189,.10),rgba(105,214,255,.05));border:1px solid rgba(114,230,189,.16)}
+    .answer-bar b{color:var(--green)}
+    ul,ol{padding-left:22px}li{margin:7px 0}
+    .scope-map{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:18px 0}
+    .scope-box{min-height:150px;padding:17px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)}
+    .scope-box strong{display:block;color:var(--cyan);margin-bottom:8px}
+    .scope-box.active{border-color:var(--green);box-shadow:0 0 0 1px rgba(114,230,189,.12)}
+    .scope-controls{display:flex;flex-wrap:wrap;gap:8px}
+    .scope-controls button{border:1px solid var(--line);border-radius:7px;background:#111f35;color:var(--muted);padding:7px 10px;cursor:pointer}
+    .scope-controls button:hover{color:var(--text)}
+    @media(max-width:980px){.layout{grid-template-columns:1fr;padding:16px}.sidebar{position:relative;top:0;height:auto;padding:12px 14px}nav{display:flex;overflow-x:auto;padding-bottom:4px}nav a{flex:0 0 auto;border-left:0;border-bottom:2px solid transparent}nav a:hover,nav a.active{border-bottom-color:var(--cyan);border-left-color:transparent}.sidebar-footer{display:none}}
+    @media(max-width:680px){header{min-height:390px;padding:38px 24px}h1{font-size:48px}section{padding:28px 20px}.grid,.timeline,.scope-map{grid-template-columns:1fr}.compare{display:block;overflow-x:auto}}
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress"></div>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">JS</div><span>Interview Notes</span></div>
+      <nav id="nav">
+        <a href="#overview">1. Overview</a>
+        <a href="#mental-model">2. Mental Model</a>
+        <a href="#global">3. Global Scope</a>
+        <a href="#function">4. Function Scope</a>
+        <a href="#block">5. Block Scope</a>
+        <a href="#lexical">6. Lexical Scope</a>
+        <a href="#shadowing">7. Shadowing</a>
+        <a href="#hoisting">8. Scope + Hoisting</a>
+        <a href="#closures">9. Closures</a>
+        <a href="#this">10. Scope vs <code>this</code></a>
+        <a href="#nodejs">11. Node.js Modules</a>
+        <a href="#examples">12. Interview Examples</a>
+        <a href="#mistakes">13. Common Mistakes</a>
+        <a href="#questions">14. Rapid-Fire Q&amp;A</a>
+      </nav>
+      <div class="sidebar-footer">Scope · JavaScript + Node.js</div>
+    </aside>
+
+    <main>
+      <header>
+        <div class="eyebrow">Core JavaScript Concept</div>
+        <h1>Scope</h1>
+        <p class="subtitle">Global, function, and block scope determine where a binding is visible and where it can be resolved.</p>
+        <div class="headline-answer"><strong>One-line answer:</strong> Scope is the set of rules that determines where a JavaScript identifier is accessible. JavaScript primarily uses lexical scope, with global, function, block, and module environments.</div>
+      </header>
+
+      <section id="overview">
+        <h2>1. High-Level Overview</h2>
+        <p class="lead">Scope answers: “Given this identifier, which binding does JavaScript refer to?” It is determined statically by the source code structure and dynamically resolved while code executes.</p>
+        <div class="grid">
+          <div class="card"><strong>Global scope</strong>The outermost environment for a script or program.</div>
+          <div class="card"><strong>Function scope</strong>Bindings created by <code>var</code> and function declarations are associated with the function environment.</div>
+          <div class="card"><strong>Block scope</strong><code>let</code>, <code>const</code>, classes, and block declarations are limited to the surrounding pair of braces.</div>
+          <div class="card"><strong>Lexical scope</strong>Nested code can resolve names from its own scope and enclosing source-code scopes.</div>
+        </div>
+        <div class="answer-bar"><b>Senior answer:</b> Scope is not just <code>{}</code>. The environment chain includes lexical environments, variable bindings, module scopes, and the global environment.</div>
+      </section>
+
+      <section id="mental-model">
+        <h2>2. Mental Model</h2>
+        <p>Identifier lookup starts in the current environment and moves outward through nested lexical environments.</p>
+        <div class="scope-map">
+          <div class="scope-box" id="globalBox"><strong>Global</strong><code>const user</code><br><code>let app</code></div>
+          <div class="scope-box" id="functionBox"><strong>Function</strong><code>const response</code><br><code>var cached</code></div>
+          <div class="scope-box" id="blockBox"><strong>Block</strong><code>let item</code><br><code>if (...) {}</code></div>
+        </div>
+        <div class="scope-controls">
+          <button data-box="globalBox">Select global lookup</button>
+          <button data-box="functionBox">Select function lookup</button>
+          <button data-box="blockBox">Select block lookup</button>
+        </div>
+        <p id="scopeResult" class="muted">Lookup path: block → function → global.</p>
+      </section>
+
+      <section id="global">
+        <h2>3. Global Scope</h2>
+        <p>The global scope is the outermost scope. Its exact behavior differs among browsers, Node.js modules, workers, scripts, and ES modules.</p>
+<pre><button class="copy">Copy</button><code>// Browser classic script
+var appName = "Store";
+let theme = "dark";
+
+console.log(globalThis.appName); // "Store"
+console.log(globalThis.theme);   // undefined</code></pre>
+        <ul>
+          <li><code>var</code> in a browser script can create a property on the global object.</li>
+          <li><code>let</code> and <code>const</code> remain global lexical bindings but are not necessarily properties of <code>globalThis</code>.</li>
+          <li><code>globalThis</code> is the standardized reference to the runtime's global object.</li>
+          <li>Polluting the global scope creates naming collisions and hidden dependencies.</li>
+        </ul>
+      </section>
+
+      <section id="function">
+        <h2>4. Function Scope</h2>
+        <p>A function has a scope for each invocation. Traditional function-scoped declarations include <code>var</code>, parameters, and function declarations (subject to declaration and strict-mode rules).</p>
+<pre><button class="copy">Copy</button><code>function process(items) {
+  var status = "ready";
+
+  if (items.length > 0) {
+    var status = "processing";
+  }
+
+  console.log(status); // processing
+  console.log(items);  // available throughout the function
+}
+
+console.log(status); // ReferenceError</code></pre>
+        <p><code>var</code> is visible throughout the function, not confined to the <code>if</code> block. This is one reason modern code prefers block-scoped <code>let</code> and <code>const</code>.</p>
+      </section>
+
+      <section id="block">
+        <h2>5. Block Scope</h2>
+        <p>A block is a brace-delimited region. <code>let</code>, <code>const</code>, and classes declared there are scoped to that block and nested blocks.</p>
+<pre><button class="copy">Copy</button><code>{
+  const secret = "token";
+  console.log(secret); // accessible
+}
+
+console.log(secret); // ReferenceError</code></pre>
+        <h3>Block scope is useful for</h3>
+        <div class="tags">
+          <span class="tag">Loop variables</span>
+          <span class="tag">Branch-local values</span>
+          <span class="tag">Try/catch bindings</span>
+          <span class="tag">Switch cases</span>
+          <span class="tag">Private implementation state</span>
+        </div>
+<pre><button class="copy">Copy</button><code>for (let i = 0; i < 3; i++) {
+  setTimeout(() => console.log(i), 0);
+}
+// 0 1 2</code></pre>
+        <p>Each loop iteration may receive a separate lexical binding for <code>i</code>, allowing each callback to observe the correct value.</p>
+      </section>
+
+      <section id="lexical">
+        <h2>6. Lexical Scope</h2>
+        <p>Lexical scope means lookup is based on where code is written, not where a function is called.</p>
+<pre><button class="copy">Copy</button><code>const region = "Global";
+
+function outer() {
+  const region = "Outer";
+
+  function inner() {
+    console.log(region);
+  }
+
+  return inner;
+}
+
+const fn = outer();
+fn(); // Outer</code></pre>
+        <p>The <code>inner</code> function closes over the environment in which it was created: <code>outer</code>'s <code>region</code>, not a value selected by the later call location.</p>
+        <h3>Scope chain resolution</h3>
+        <div class="timeline">
+          <div class="timeline-step"><b>1 · Current</b>Search inner environment</div>
+          <div class="timeline-step"><b>2 · Outer</b>Search enclosing environments</div>
+          <div class="timeline-step"><b>3 · Global</b>Search global or module environment</div>
+        </div>
+      </section>
+
+      <section id="shadowing">
+        <h2>7. Shadowing</h2>
+        <p>Shadowing occurs when an inner scope declares a name that already exists in an outer scope.</p>
+<pre><button class="copy">Copy</button><code>const version = "global";
+
+function start() {
+  const version = "module";
+
+  if (true) {
+    const version = "block";
+    console.log(version); // block
+  }
+
+  console.log(version); // module
+}
+
+console.log(version); // global</code></pre>
+        <p>Shadowing is valid, but excessive name reuse makes debugging harder. In senior code reviews, prefer clear names and short scopes.</p>
+        <h3>Illegal shadowing: avoid</h3>
+<pre><code>function example() {
+  let value = 1;
+  {
+    // let value = 2; is valid block shadowing
+  }
+}</code></pre>
+      </section>
+
+      <section id="hoisting">
+        <h2>8. Scope and Hoisting</h2>
+        <p>Scope and hoisting are related but distinct. Scope determines which code can see a binding; hoisting describes when and how that binding is initialized.</p>
+        <table class="compare">
+          <thead><tr><th>Declaration</th><th>Scope</th><th>Before declaration</th></tr></thead>
+          <tbody>
+            <tr><td><code>var</code></td><td>Function or global</td><td><code>undefined</code></td></tr>
+            <tr><td><code>let</code></td><td>Block or lexical environment</td><td>TDZ: <code>ReferenceError</code></td></tr>
+            <tr><td><code>const</code></td><td>Block or lexical environment</td><td>TDZ: <code>ReferenceError</code></td></tr>
+            <tr><td>Function declaration</td><td>Function/block according to mode and environment</td><td>Usable immediately</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="closures">
+        <h2>9. Closures</h2>
+        <p>A closure is a function plus its retained lexical environment. Scope makes closure behavior possible.</p>
+<pre><button class="copy">Copy</button><code>function createCounter() {
+  let count = 0;
+
+  return function () {
+    count++;
+    return count;
+  };
+}
+
+const counter = createCounter();
+counter(); // 1
+counter(); // 2</code></pre>
+        <p>The inner function retains access to <code>count</code> after <code>createCounter</code> returns. Closures are useful for encapsulation, state, factories, callbacks, and memoization.</p>
+      </section>
+
+      <section id="this">
+        <h2>10. Scope Is Not the <code>this</code> Keyword</h2>
+        <p>Lexical scope controls identifier lookup. The <code>this</code> binding is determined by invocation rules, except that arrow functions capture lexical <code>this</code>.</p>
+<pre><button class="copy">Copy</button><code>const user = {
+  name: "Asha",
+  regular() {
+    console.log(this.name);
+  },
+  arrow: () => {
+    console.log(this.name);
+  }
+};
+
+user.regular(); // Asha
+user.arrow();   // surrounding lexical this</code></pre>
+        <p>Do not explain <code>this</code> as a scope lookup rule alone. State that regular function <code>this</code> is dynamic and arrow-function <code>this</code> is lexical.</p>
+      </section>
+
+      <section id="nodejs">
+        <h2>11. Scope in Node.js</h2>
+        <p>Node.js modules introduce module scope in addition to global and local scopes.</p>
+        <ul>
+          <li><strong>CommonJS:</strong> Top-level variables are scoped to a module wrapper function, not automatically global.</li>
+          <li><strong>ES Modules:</strong> Top-level bindings are module-scoped and are not attached to <code>globalThis</code>.</li>
+          <li><strong><code>globalThis</code>:</strong> Shared global object across modules in the same runtime environment.</li>
+          <li><strong>Worker threads:</strong> Each worker has its own JavaScript isolate/global environment.</li>
+          <li><strong>AsyncLocalStorage:</strong> Provides request or task context across async chains without adding it to JavaScript lexical scope.</li>
+        </ul>
+<pre><button class="copy">Copy</button><code>// CommonJS module
+const privateConfig = { port: 3000 };
+
+module.exports = {
+  port: privateConfig.port
+};</code></pre>
+        <p><code>privateConfig</code> is module-scoped and retained only within the module unless exposed through exports or a closure.</p>
+      </section>
+
+      <section id="examples">
+        <h2>12. Interview Examples</h2>
+        <details open>
+          <summary>Example 1: Variable resolution</summary>
+          <div>
+<pre><code>let name = "Global";
+
+function printName() {
+  console.log(name);
+  let name = "Local";
+}
+
+printName(); // ReferenceError: TDZ</code></pre>
+            <p>The local <code>let name</code> shadows the global binding. It is in the TDZ before its declaration executes.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Example 2: <code>var</code> leaking from block</summary>
+          <div>
+<pre><code>if (true) {
+  var count = 1;
+}
+
+console.log(count); // 1</code></pre>
+            <p><code>var</code> is function/global scoped, so the <code>if</code> block does not limit it.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Example 3: Loop scope</summary>
+          <div>
+<pre><code>for (var i = 0; i < 3; i++) {}
+console.log(i); // 3
+
+for (let j = 0; j < 3; j++) {}
+console.log(j); // ReferenceError</code></pre>
+            <p><code>j</code> does not exist outside the loop's lexical scope.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Example 4: Closures retain scope</summary>
+          <div>
+<pre><code>function makeGreeter(name) {
+  return () => `Hello ${name}`;
+}
+
+const greet = makeGreeter("Asha");
+greet(); // "Hello Asha"</code></pre>
+            <p>The arrow function retains access to the <code>name</code> binding from <code>makeGreeter</code>.</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="mistakes">
+        <h2>13. Common Interview Mistakes</h2>
+        <div class="grid">
+          <div class="card"><strong>Wrong</strong>“Scope is determined by where a function is called.”<br><br><span class="muted">Better: JavaScript uses lexical scope determined by source structure.</span></div>
+          <div class="card"><strong>Wrong</strong>“All variables inside braces are block-scoped.”<br><br><span class="muted">Better: <code>var</code> ignores ordinary block boundaries; <code>let</code> and <code>const</code> do not.</span></div>
+          <div class="card"><strong>Wrong</strong>“Global means a property of <code>window</code>.”<br><br><span class="muted">Only some global bindings become global object properties; ECMAScript global lexical bindings can differ.</span></div>
+          <div class="card"><strong>Wrong</strong>“<code>this</code> lookup is lexical scope.”<br><br><span class="muted">Better: regular function <code>this</code> is invocation-based; arrow functions capture lexical <code>this</code>.</span></div>
+        </div>
+      </section>
+
+      <section id="questions">
+        <h2>14. Rapid-Fire Q&amp;A</h2>
+        <details open><summary>What is scope?</summary><div>The set of rules and lexical environments that determine whether an identifier can resolve to a binding.</div></details>
+        <details><summary>What is global scope?</summary><div>The outermost scope in a script or module environment. Runtime-specific rules determine global object visibility.</div></details>
+        <details><summary>What is function scope?</summary><div>A scope associated with a function invocation. <code>var</code>, parameters, and function declarations have relevant function-scoped behavior.</div></details>
+        <details><summary>What is block scope?</summary><div>A scope limited to a brace-delimited block, primarily for <code>let</code>, <code>const</code>, classes, and certain declarations.</div></details>
+        <details><summary>What is lexical scope?</summary><div>Scope determined by source nesting, allowing nested code to access outer lexical environments.</div></details>
+        <details><summary>What is shadowing?</summary><div>When an inner scope declares a name that is also present in an outer scope, making the inner binding take precedence.</div></details>
+        <details><summary>How are closures related to scope?</summary><div>A closure retains access to lexical bindings after an outer function's execution.</div></details>
+        <details><summary>How does scope work in Node.js?</summary><div>CommonJS modules have wrapper/module scope, ES modules have module scope, and globals are runtime shared bindings such as <code>globalThis</code>.</div></details>
+        <div class="answer-bar"><b>Strong closing answer:</b> “JavaScript scope controls identifier visibility through lexical environments. Global scope is outermost, function scope is created by function invocations and traditionally applies to <code>var</code>, and block scope applies to <code>let</code> and <code>const</code>. Lookup starts locally and moves outward through the lexical scope chain.”</div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const progress=document.getElementById("progress");
+    const navLinks=[...document.querySelectorAll("#nav a")];
+    const sections=[...document.querySelectorAll("section")];
+    function updateProgress(){
+      const scrollable=document.documentElement.scrollHeight-window.innerHeight;
+      progress.style.width=(scrollable>0?(window.scrollY/scrollable)*100:0)+"%";
+      let current=sections[0]?.id;
+      for(const section of sections){if(section.getBoundingClientRect().top<=180)current=section.id}
+      navLinks.forEach(link=>link.classList.toggle("active",link.getAttribute("href")==="#"+current));
+    }
+    window.addEventListener("scroll",updateProgress,{passive:true});updateProgress();
+
+    document.querySelectorAll(".scope-controls button").forEach(button=>{
+      button.onclick=()=>{
+        document.querySelectorAll(".scope-box").forEach(box=>box.classList.remove("active"));
+        const box=document.getElementById(button.dataset.box);box.classList.add("active");
+        const name=box.querySelector("strong").textContent;
+        document.getElementById("scopeResult").innerHTML=
+          name==="Block"?"Lookup path: <strong>block</strong> → function → global":
+          name==="Function"?"Lookup path: function <strong>local</strong> → function outer environments → global":
+          "Lookup path: global environment; last point in the lexical chain";
+      };
+    });
+    document.querySelectorAll(".copy").forEach(button=>{
+      button.onclick=async()=>{
+        await navigator.clipboard.writeText(button.parentElement.querySelector("code").innerText);
+        button.textContent="Copied";setTimeout(()=>button.textContent="Copy",1200);
+      };
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07111f">
+  <title>JavaScript Call Stack — Interview Guide</title>
+  <style>
+    :root {
+      --bg:#07111f; --panel:#0d1b2e; --panel-2:#111f35; --line:#233653;
+      --text:#edf5ff; --muted:#a6b7cd; --cyan:#69d6ff; --green:#72e6bd;
+      --yellow:#ffd166; --pink:#ff8fa3; --purple:#b69cff; --code:#d7e8ff;
+      --shadow:0 20px 60px rgba(0,0,0,.28);
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;min-height:100vh;color:var(--text);line-height:1.65;
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+      background:radial-gradient(circle at 15% 0%,rgba(105,214,255,.10),transparent 28rem),
+                 radial-gradient(circle at 90% 20%,rgba(182,156,255,.08),transparent 24rem),var(--bg);
+    }
+    a{color:inherit}.progress{position:fixed;z-index:100;top:0;left:0;width:0;height:3px;background:linear-gradient(90deg,var(--cyan),var(--green))}
+    .layout{display:grid;grid-template-columns:260px minmax(0,920px);gap:48px;max-width:1280px;margin:auto;padding:28px}
+    .sidebar{position:sticky;top:28px;align-self:start;height:calc(100vh - 56px);display:flex;flex-direction:column;padding:22px;border:1px solid rgba(105,214,255,.10);border-radius:18px;background:rgba(13,27,46,.88);backdrop-filter:blur(16px);box-shadow:var(--shadow)}
+    .brand{display:flex;align-items:center;gap:10px;margin-bottom:18px;font-weight:800}
+    .brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--cyan);color:#05111d;font-size:16px}
+    nav{overflow-y:auto;padding-right:8px}
+    nav a{display:block;margin:3px 0;padding:7px 10px;border-left:2px solid transparent;border-radius:6px;color:var(--muted);font-size:13px;text-decoration:none;transition:.18s}
+    nav a:hover,nav a.active{border-left-color:var(--cyan);background:rgba(105,214,255,.07);color:var(--text)}
+    .sidebar-footer{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+    main{min-width:0}
+    header{min-height:460px;display:flex;flex-direction:column;justify-content:center;padding:64px 58px;border:1px solid rgba(105,214,255,.12);border-radius:24px;background:linear-gradient(135deg,rgba(105,214,255,.10),transparent 45%),rgba(13,27,46,.78);box-shadow:var(--shadow);overflow:hidden;position:relative}
+    header:after{content:"";position:absolute;right:-70px;bottom:-140px;width:360px;height:360px;border:1px solid rgba(105,214,255,.12);border-radius:50%;box-shadow:0 0 0 38px rgba(105,214,255,.025),0 0 0 76px rgba(105,214,255,.018)}
+    .eyebrow{color:var(--green);font-size:13px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+    h1{max-width:760px;margin:12px 0 18px;font-size:clamp(44px,7vw,78px);line-height:1.02;letter-spacing:-.055em}
+    .subtitle{max-width:650px;margin:0;color:var(--muted);font-size:18px}
+    .headline-answer{max-width:720px;margin-top:28px;padding:14px 18px;border-left:3px solid var(--cyan);border-radius:0 10px 10px 0;background:rgba(105,214,255,.07);font-size:16px}
+    section{scroll-margin-top:24px;margin-top:22px;padding:38px 42px;border:1px solid rgba(167,183,205,.10);border-radius:18px;background:rgba(13,27,46,.66)}
+    section h2{margin:0 0 18px;font-size:32px;line-height:1.2;letter-spacing:-.035em}
+    section h3{margin:28px 0 10px;font-size:20px}
+    section p{margin:8px 0 14px}.lead{color:#c7d5e6;font-size:17px}.muted{color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .card{padding:18px;border:1px solid var(--line);border-radius:12px;background:rgba(17,31,53,.72)}
+    .card strong{display:block;margin-bottom:5px;color:var(--cyan)}
+    .timeline{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+    .timeline-step{padding:17px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)}
+    .timeline-step b{display:block;color:var(--yellow);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+    .stack-demo{display:grid;grid-template-columns:minmax(220px,360px) 1fr;gap:24px;align-items:center;margin:18px 0}
+    .stack{display:flex;flex-direction:column-reverse;min-height:210px;border:2px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:10px;background:#091426}
+    .frame{margin:5px;padding:11px 13px;border:1px solid rgba(105,214,255,.20);border-radius:8px;background:rgba(105,214,255,.07);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+    .frame.active{border-color:var(--green);background:rgba(114,230,189,.10);color:var(--green)}
+    .controls{display:flex;flex-wrap:wrap;gap:8px}
+    .controls button,.copy{border:1px solid var(--line);border-radius:7px;background:#111f35;color:var(--muted);padding:7px 10px;font-size:12px;cursor:pointer}
+    .controls button:hover,.copy:hover{color:var(--text)}
+    pre{position:relative;margin:14px 0;padding:18px;overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#06101e;color:var(--code);line-height:1.55;tab-size:2}
+    code{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:13.5px}
+    p code,li code{padding:2px 5px;border-radius:5px;background:rgba(105,214,255,.08);color:var(--cyan)}
+    .copy{position:absolute;top:8px;right:8px}
+    .tags{display:flex;flex-wrap:wrap;gap:8px}.tag{padding:5px 9px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:12px}
+    .compare{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}
+    .compare th,.compare td{border:1px solid var(--line);padding:11px 12px;text-align:left;vertical-align:top}
+    .compare th{background:var(--panel-2);color:var(--cyan)}
+    details{margin:10px 0;border:1px solid var(--line);border-radius:10px;background:rgba(17,31,53,.50)}
+    summary{padding:13px 16px;cursor:pointer;color:#dcecff;font-weight:700}
+    details div{padding:0 16px 14px;color:var(--muted)}details[open] summary{color:var(--green)}
+    .answer-bar{margin:16px 0;padding:16px 18px;border-radius:12px;background:linear-gradient(90deg,rgba(114,230,189,.10),rgba(105,214,255,.05));border:1px solid rgba(114,230,189,.16)}
+    .answer-bar b{color:var(--green)}
+    ul,ol{padding-left:22px}li{margin:7px 0}
+    @media(max-width:980px){.layout{grid-template-columns:1fr;padding:16px}.sidebar{position:relative;top:0;height:auto;padding:12px 14px}nav{display:flex;overflow-x:auto;padding-bottom:4px}nav a{flex:0 0 auto;border-left:0;border-bottom:2px solid transparent}nav a:hover,nav a.active{border-bottom-color:var(--cyan);border-left-color:transparent}.sidebar-footer{display:none}}
+    @media(max-width:680px){header{min-height:390px;padding:38px 24px}h1{font-size:48px}section{padding:28px 20px}.grid,.timeline,.stack-demo{grid-template-columns:1fr}.compare{display:block;overflow-x:auto}}
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress"></div>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">JS</div><span>Interview Notes</span></div>
+      <nav id="nav">
+        <a href="#overview">1. Overview</a>
+        <a href="#mental-model">2. Mental Model</a>
+        <a href="#stack-frames">3. Stack Frames</a>
+        <a href="#push-pop">4. Push and Pop</a>
+        <a href="#execution-order">5. Execution Order</a>
+        <a href="#recursion">6. Recursion</a>
+        <a href="#overflow">7. Stack Overflow</a>
+        <a href="#event-loop">8. Call Stack + Event Loop</a>
+        <a href="#nodejs">9. Node.js Perspective</a>
+        <a href="#async">10. Async Context</a>
+        <a href="#debugging">11. Debugging Stacks</a>
+        <a href="#examples">12. Interview Examples</a>
+        <a href="#mistakes">13. Common Mistakes</a>
+        <a href="#questions">14. Rapid-Fire Q&amp;A</a>
+      </nav>
+      <div class="sidebar-footer">Call Stack · JavaScript + Node.js</div>
+    </aside>
+
+    <main>
+      <header>
+        <div class="eyebrow">Core JavaScript Concept</div>
+        <h1>Call Stack</h1>
+        <p class="subtitle">The LIFO mechanism that tracks which function is currently executing and where execution must resume.</p>
+        <div class="headline-answer"><strong>One-line answer:</strong> The call stack is the engine's stack of active function Execution Contexts: invoking a function pushes a frame, and returning pops that frame and resumes the caller.</div>
+      </header>
+
+      <section id="overview">
+        <h2>1. High-Level Overview</h2>
+        <p class="lead">The call stack is not a list of JavaScript statements. It is a runtime structure containing the currently active Execution Contexts.</p>
+        <div class="grid">
+          <div class="card"><strong>LIFO</strong>Last In, First Out. The most recently called function is the first to return.</div>
+          <div class="card"><strong>Active functions</strong>Only functions that have started and have not returned remain on the stack.</div>
+          <div class="card"><strong>Return address</strong>Each frame remembers where execution should resume after the function completes.</div>
+          <div class="card"><strong>Engine-managed memory</strong>JavaScript developers do not manipulate the call stack directly.</div>
+        </div>
+        <div class="answer-bar"><b>Interview distinction:</b> The call stack manages synchronous execution. It does not queue asynchronous callbacks or represent the complete lifetime of an asynchronous operation.</div>
+      </section>
+
+      <section id="mental-model">
+        <h2>2. Mental Model</h2>
+        <p>Imagine a stack of plates. A function call places a frame on top. A return removes the top frame.</p>
+        <div class="timeline">
+          <div class="timeline-step"><b>Call</b><code>push(frame)</code></div>
+          <div class="timeline-step"><b>Execute</b>Top frame is running</div>
+          <div class="timeline-step"><b>Return</b><code>pop(frame)</code></div>
+        </div>
+        <p>At any point, the function at the top is executing, while functions below it are paused awaiting its return.</p>
+      </section>
+
+      <section id="stack-frames">
+        <h2>3. Stack Frames</h2>
+        <p>Every function invocation usually creates a stack frame. A frame contains implementation-specific information such as:</p>
+        <ul>
+          <li>Local variable bindings and parameters</li>
+          <li>The function's lexical environment</li>
+          <li>The <code>this</code> binding</li>
+          <li>The return address and suspended instruction position</li>
+        </ul>
+<pre><code>function multiply(a, b) {
+  return a * b;
+}
+
+function calculate() {
+  return multiply(6, 7);
+}
+
+calculate();</code></pre>
+        <p>Conceptual frames: <code>[global]</code> → <code>[global, calculate]</code> → <code>[global, calculate, multiply]</code>.</p>
+      </section>
+
+      <section id="push-pop">
+        <h2>4. Push and Pop</h2>
+        <p>Use the interactive model below to see frames appear and disappear.</p>
+        <div class="stack-demo">
+          <div>
+            <div class="stack" id="stack">
+              <div class="frame">global</div>
+            </div>
+          </div>
+          <div>
+            <div class="controls">
+              <button id="pushFirst">Call first()</button>
+              <button id="pushSecond">Call second()</button>
+              <button id="popFrame">Return</button>
+              <button id="resetStack">Reset</button>
+            </div>
+            <p id="stackStatus" class="muted">Global frame is active.</p>
+          </div>
+        </div>
+<pre><code>function first() {
+  second();
+}
+
+function second() {}
+
+first();</code></pre>
+      </section>
+
+      <section id="execution-order">
+        <h2>5. Execution Order</h2>
+        <p>The call stack alone explains synchronous nested calls, but not the browser or Node.js event loop.</p>
+        <div class="timeline">
+          <div class="timeline-step"><b>1 · Call</b><code>first()</code> pushes first</div>
+          <div class="timeline-step"><b>2 · Pause</b><code>first()</code> calls <code>second()</code></div>
+          <div class="timeline-step"><b>3 · Resume</b><code>second()</code> returns, then <code>first()</code> continues</div>
+        </div>
+<pre><code>function first() {
+  console.log("A");
+  second();
+  console.log("C");
+}
+
+function second() {
+  console.log("B");
+}
+
+first(); // A B C</code></pre>
+      </section>
+
+      <section id="recursion">
+        <h2>6. Recursion</h2>
+        <p>A recursive function invokes itself. Each invocation adds another frame until a base case causes frames to unwind.</p>
+<pre><button class="copy">Copy</button><code>function factorial(n) {
+  if (n <= 1) return 1;
+  return n * factorial(n - 1);
+}
+
+factorial(4); // 24</code></pre>
+        <p>The frames are <code>factorial(4)</code>, <code>factorial(3)</code>, <code>factorial(2)</code>, and <code>factorial(1)</code>. They return in reverse order.</p>
+      </section>
+
+      <section id="overflow">
+        <h2>7. Stack Overflow</h2>
+        <p>A stack overflow occurs when too many frames are pushed before returns can occur.</p>
+        <div class="grid">
+          <div class="card"><strong>Missing base case</strong>Recursion continues indefinitely.<pre><code>function recurse() {
+  recurse();
+}</code></pre></div>
+          <div class="card"><strong>Unreasonable depth</strong>Valid recursion is too deep for the runtime limit.</div>
+          <div class="card"><strong>JavaScript result</strong><code>RangeError: Maximum call stack size exceeded</code></div>
+          <div class="card"><strong>Prevention</strong>Add a base case, reduce recursion depth, or use iteration/trampoline patterns.</div>
+        </div>
+      </section>
+
+      <section id="event-loop">
+        <h2>8. Call Stack and the Event Loop</h2>
+        <p>The call stack executes synchronous work. The event loop arranges when callbacks can enter the stack.</p>
+        <table class="compare">
+          <thead><tr><th>Component</th><th>Responsibility</th></tr></thead>
+          <tbody>
+            <tr><td>Call Stack</td><td>Tracks and executes synchronous JavaScript frames</td></tr>
+            <tr><td>Web/Node APIs</td><td>Accept timers, network I/O, file I/O, or other async work</td></tr>
+            <tr><td>Task Queue</td><td>Holds callbacks such as timer or I/O tasks ready to run</td></tr>
+            <tr><td>Microtask Queue</td><td>Holds promise reactions and queueMicrotask callbacks</td></tr>
+            <tr><td>Event Loop</td><td>Moves queued work onto the stack when it becomes empty</td></tr>
+          </tbody>
+        </table>
+<pre><button class="copy">Copy</button><code>console.log("1");
+
+setTimeout(() => console.log("2"), 0);
+
+Promise.resolve().then(() => console.log("3"));
+
+console.log("4");
+
+// Browser: 1 4 3 2
+// Node: generally 1 4 3 2 in this simple case</code></pre>
+        <div class="answer-bar"><b>Key phrase:</b> “A callback cannot execute merely because its time has passed or promise is resolved; it must wait until the call stack is empty.”</div>
+      </section>
+
+      <section id="nodejs">
+        <h2>9. Node.js Perspective</h2>
+        <p>Node.js uses the JavaScript call stack plus its runtime event loop, libuv thread pool, and OS I/O facilities.</p>
+        <ul>
+          <li>JavaScript callbacks execute on Node's main JavaScript thread.</li>
+          <li>The libuv thread pool handles supported blocking operations asynchronously.</li>
+          <li><code>process.nextTick()</code> and microtasks have special scheduling priority.</li>
+          <li>A synchronous block on the main thread delays timers, I/O callbacks, promise callbacks, and response processing.</li>
+        </ul>
+<pre><button class="copy">Copy</button><code>process.nextTick(() => console.log("nextTick"));
+Promise.resolve().then(() => console.log("promise"));
+setImmediate(() => console.log("immediate"));
+
+// Main module output commonly:
+// nextTick
+// promise
+// immediate</code></pre>
+      </section>
+
+      <section id="async">
+        <h2>10. Async and the Call Stack</h2>
+        <p>An async function call is synchronous until it reaches the first <code>await</code>. The surrounding async function frame can suspend instead of remaining active on the call stack.</p>
+<pre><button class="copy">Copy</button><code>async function load() {
+  console.log("A");
+  await Promise.resolve();
+  console.log("C");
+}
+
+console.log("B");
+load();
+console.log("D");
+
+// B A D C</code></pre>
+        <p><code>await</code> suspends continuation, allowing the synchronous stack to finish. A promise continuation later creates callback work that executes on the stack.</p>
+        <h3>Async context in Node.js</h3>
+        <p><code>AsyncLocalStorage</code> can carry request-scoped values across an async chain. It is separate from the call stack and preserves context even when callback frames are not nested.</p>
+      </section>
+
+      <section id="debugging">
+        <h2>11. Reading a Stack Trace</h2>
+<pre><code>Error
+    at leaf (/app/index.js:12:11)
+    at middle (/app/index.js:8:5)
+    at outer (/app/index.js:4:3)
+    at Object.&lt;anonymous&gt; (/app/index.js:16:1)</code></pre>
+        <p>The first line identifies the error origin. Lower entries show the active call chain at the moment the error was created.</p>
+        <div class="tags">
+          <span class="tag">Chrome DevTools</span>
+          <span class="tag">Node --inspect</span>
+          <span class="tag">Breakpoints</span>
+          <span class="tag">Async stack traces</span>
+          <span class="tag">Long task tracing</span>
+        </div>
+      </section>
+
+      <section id="examples">
+        <h2>12. Interview Examples</h2>
+        <details open>
+          <summary>Example 1: Output</summary>
+          <div>
+<pre><code>function one() {
+  console.log("one");
+  two();
+  console.log("four");
+}
+
+function two() {
+  console.log("two");
+  three();
+}
+
+function three() {
+  console.log("three");
+}
+
+one(); // one, two, three, four</code></pre>
+            <p><code>one</code> is paused while <code>two</code> and then <code>three</code> execute. Only after <code>two</code> returns does <code>one</code> continue.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Example 2: Callback timing</summary>
+          <div>
+<pre><code>console.log("start");
+
+setTimeout(() => console.log("timeout"), 0);
+
+console.log("end"); // start, end, timeout</code></pre>
+            <p>The timer callback waits until the global script finishes and the call stack is empty.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Example 3: Microtask before timer</summary>
+          <div>
+<pre><code>setTimeout(() => console.log("timer"), 0);
+Promise.resolve().then(() => console.log("microtask"));
+// microtask, timer</code></pre>
+            <p>After the current stack finishes, microtasks are drained before the next task queue callback.</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="mistakes">
+        <h2>13. Common Interview Mistakes</h2>
+        <div class="grid">
+          <div class="card"><strong>Wrong</strong>“The call stack waits for setTimeout.”<br><br><span class="muted">Better: timers are handled by the runtime; callbacks enter the stack later.</span></div>
+          <div class="card"><strong>Wrong</strong>“Stack means heap.”<br><br><span class="muted">They are different memory/runtime mechanisms. The heap stores objects; frames track execution.</span></div>
+          <div class="card"><strong>Wrong</strong>“Stack overflow means asynchronous callbacks overflow.”<br><br><span class="muted">It usually means excessive synchronous/nested frames or recursion.</span></div>
+          <div class="card"><strong>Wrong</strong>“JavaScript is single-threaded but the call stack is all of Node.js.”<br><br><span class="muted">JavaScript execution is single-threaded per isolate/worker; runtimes use additional threads for I/O and services.</span></div>
+        </div>
+      </section>
+
+      <section id="questions">
+        <h2>14. Rapid-Fire Q&amp;A</h2>
+        <details open><summary>What is the call stack?</summary><div>A LIFO structure of active Execution Context/stack frames used to track synchronous function calls and resume points.</div></details>
+        <details><summary>What happens during a function call?</summary><div>The engine pushes a frame onto the stack and begins executing the function.</div></details>
+        <details><summary>What happens when a function returns?</summary><div>Its frame is popped and execution resumes at the caller's saved return position.</div></details>
+        <details><summary>What is a stack frame?</summary><div>A record for one function invocation containing local bindings and runtime state needed to execute and resume it.</div></details>
+        <details><summary>What is stack overflow?</summary><div>A runtime error caused when the call stack exceeds its available capacity, commonly due to runaway recursion.</div></details>
+        <details><summary>Does setTimeout use the call stack immediately?</summary><div>No. Its callback is queued and runs later when the call stack is empty.</div></details>
+        <details><summary>How does the event loop relate to the call stack?</summary><div>The event loop places ready callbacks onto the call stack only when the stack is empty.</div></details>
+        <details><summary>Why can one slow function block Node.js?</summary><div>It occupies the main JavaScript thread, preventing the call stack from becoming empty and processing other callbacks.</div></details>
+        <div class="answer-bar"><b>Strong closing answer:</b> “The call stack is a LIFO structure of active function frames. Calls push frames and returns pop them. It handles synchronous execution; the event loop decides when asynchronous callbacks become eligible to enter the stack.”</div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const progress=document.getElementById("progress");
+    const navLinks=[...document.querySelectorAll("#nav a")];
+    const sections=[...document.querySelectorAll("section")];
+    function updateProgress(){
+      const scrollable=document.documentElement.scrollHeight-window.innerHeight;
+      progress.style.width=(scrollable>0?(window.scrollY/scrollable)*100:0)+"%";
+      let current=sections[0]?.id;
+      for(const section of sections){if(section.getBoundingClientRect().top<=180)current=section.id}
+      navLinks.forEach(link=>link.classList.toggle("active",link.getAttribute("href")==="#"+current));
+    }
+    window.addEventListener("scroll",updateProgress,{passive:true});updateProgress();
+
+    const stack=document.getElementById("stack"),status=document.getElementById("stackStatus");
+    function refreshStatus(){
+      const frames=[...stack.querySelectorAll(".frame")];
+      frames.forEach(frame=>frame.classList.remove("active"));
+      if(frames.length)frames.at(-1).classList.add("active");
+      status.textContent=frames.length===1?"Global frame is active.":frames.at(-1).textContent+" is executing.";
+    }
+    document.getElementById("pushFirst").onclick=()=>{
+      if(stack.querySelectorAll(".frame").length>=5){status.textContent="Demo stack limit reached.";return}
+      const frame=document.createElement("div");frame.className="frame";frame.textContent="first()";stack.appendChild(frame);refreshStatus();
+    };
+    document.getElementById("pushSecond").onclick=()=>{
+      if(stack.querySelectorAll(".frame").length>=5){status.textContent="Demo stack limit reached.";return}
+      const frame=document.createElement("div");frame.className="frame";frame.textContent="second()";stack.appendChild(frame);refreshStatus();
+    };
+    document.getElementById("popFrame").onclick=()=>{
+      const frames=stack.querySelectorAll(".frame");
+      if(frames.length>1){frames.at(-1).remove();refreshStatus()}else{status.textContent="Cannot pop the global frame."}
+    };
+    document.getElementById("resetStack").onclick=()=>{
+      stack.innerHTML='<div class="frame">global</div>';refreshStatus();
+    };
+    refreshStatus();
+
+    document.querySelectorAll(".copy").forEach(button=>{
+      button.onclick=async()=>{
+        await navigator.clipboard.writeText(button.parentElement.querySelector("code").innerText);
+        button.textContent="Copied";setTimeout(()=>button.textContent="Copy",1200);
+      };
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07111f">
+  <title>JavaScript Hoisting — Interview Guide</title>
+  <style>
+    :root {
+      --bg:#07111f;--panel:#0d1b2e;--panel-2:#111f35;--line:#233653;
+      --text:#edf5ff;--muted:#a6b7cd;--cyan:#69d6ff;--green:#72e6bd;
+      --yellow:#ffd166;--pink:#ff8fa3;--purple:#b69cff;--code:#d7e8ff;
+      --shadow:0 20px 60px rgba(0,0,0,.28);
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;min-height:100vh;color:var(--text);line-height:1.65;
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+      background:radial-gradient(circle at 15% 0%,rgba(105,214,255,.10),transparent 28rem),
+      radial-gradient(circle at 90% 20%,rgba(182,156,255,.08),transparent 24rem),var(--bg)}
+    a{color:inherit}
+    .progress{position:fixed;z-index:100;top:0;left:0;width:0;height:3px;background:linear-gradient(90deg,var(--cyan),var(--green))}
+    .layout{display:grid;grid-template-columns:260px minmax(0,920px);gap:48px;max-width:1280px;margin:auto;padding:28px}
+    .sidebar{position:sticky;top:28px;align-self:start;height:calc(100vh - 56px);display:flex;flex-direction:column;padding:22px;border:1px solid rgba(105,214,255,.10);border-radius:18px;background:rgba(13,27,46,.88);backdrop-filter:blur(16px);box-shadow:var(--shadow)}
+    .brand{display:flex;align-items:center;gap:10px;margin-bottom:18px;font-weight:800}
+    .brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--cyan);color:#05111d;font-size:16px}
+    nav{overflow-y:auto;padding-right:8px}
+    nav a{display:block;margin:3px 0;padding:7px 10px;border-left:2px solid transparent;border-radius:6px;color:var(--muted);font-size:13px;text-decoration:none;transition:.18s}
+    nav a:hover,nav a.active{border-left-color:var(--cyan);background:rgba(105,214,255,.07);color:var(--text)}
+    .sidebar-footer{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+    main{min-width:0}
+    header{min-height:460px;display:flex;flex-direction:column;justify-content:center;padding:64px 58px;border:1px solid rgba(105,214,255,.12);border-radius:24px;background:linear-gradient(135deg,rgba(105,214,255,.10),transparent 45%),rgba(13,27,46,.78);box-shadow:var(--shadow);overflow:hidden;position:relative}
+    header:after{content:"";position:absolute;right:-70px;bottom:-140px;width:360px;height:360px;border:1px solid rgba(105,214,255,.12);border-radius:50%;box-shadow:0 0 0 38px rgba(105,214,255,.025),0 0 0 76px rgba(105,214,255,.018)}
+    .eyebrow{color:var(--green);font-size:13px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+    h1{max-width:760px;margin:12px 0 18px;font-size:clamp(44px,7vw,78px);line-height:1.02;letter-spacing:-.055em}
+    .subtitle{max-width:650px;margin:0;color:var(--muted);font-size:18px}
+    .headline-answer{max-width:720px;margin-top:28px;padding:14px 18px;border-left:3px solid var(--cyan);border-radius:0 10px 10px 0;background:rgba(105,214,255,.07);font-size:16px}
+    section{scroll-margin-top:24px;margin-top:22px;padding:38px 42px;border:1px solid rgba(167,183,205,.10);border-radius:18px;background:rgba(13,27,46,.66)}
+    section h2{margin:0 0 18px;font-size:32px;line-height:1.2;letter-spacing:-.035em}
+    section h3{margin:28px 0 10px;font-size:20px}
+    section p{margin:8px 0 14px}.lead{color:#c7d5e6;font-size:17px}.muted{color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .card{padding:18px;border:1px solid var(--line);border-radius:12px;background:rgba(17,31,53,.72)}
+    .card strong{display:block;margin-bottom:5px;color:var(--cyan)}
+    .timeline{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+    .timeline-step{padding:17px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)}
+    .timeline-step b{display:block;color:var(--yellow);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+    pre{position:relative;margin:14px 0;padding:18px;overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#06101e;color:var(--code);line-height:1.55;tab-size:2}
+    code{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:13.5px}
+    p code,li code{padding:2px 5px;border-radius:5px;background:rgba(105,214,255,.08);color:var(--cyan)}
+    .copy{position:absolute;top:8px;right:8px;border:1px solid var(--line);border-radius:7px;background:#111f35;color:var(--muted);padding:5px 8px;font-size:11px;cursor:pointer}
+    .copy:hover{color:var(--text)}
+    .tags{display:flex;flex-wrap:wrap;gap:8px}.tag{padding:5px 9px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:12px}
+    .compare{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}
+    .compare th,.compare td{border:1px solid var(--line);padding:11px 12px;text-align:left;vertical-align:top}
+    .compare th{background:var(--panel-2);color:var(--cyan)}
+    details{margin:10px 0;border:1px solid var(--line);border-radius:10px;background:rgba(17,31,53,.50)}
+    summary{padding:13px 16px;cursor:pointer;color:#dcecff;font-weight:700}
+    details div{padding:0 16px 14px;color:var(--muted)}details[open] summary{color:var(--green)}
+    .answer-bar{margin:16px 0;padding:16px 18px;border-radius:12px;background:linear-gradient(90deg,rgba(114,230,189,.10),rgba(105,214,255,.05));border:1px solid rgba(114,230,189,.16)}
+    .answer-bar b{color:var(--green)}
+    ul,ol{padding-left:22px}li{margin:7px 0}
+    .hoist-demo{display:grid;grid-template-columns:1fr 56px 1fr;gap:12px;align-items:center;margin:18px 0}
+    .phase{min-height:210px;padding:17px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)}
+    .phase strong{color:var(--cyan)}
+    .phase-line{display:block;margin:9px 0;padding:9px 10px;border-radius:7px;background:#091426;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+    .arrow{color:var(--cyan);font-size:28px;text-align:center}
+    .demo-controls{display:flex;gap:8px;margin:12px 0}
+    .demo-controls button{border:1px solid var(--line);border-radius:7px;background:#111f35;color:var(--muted);padding:7px 10px;cursor:pointer}
+    .demo-controls button:hover{color:var(--text)}
+    @media(max-width:980px){.layout{grid-template-columns:1fr;padding:16px}.sidebar{position:relative;top:0;height:auto;padding:12px 14px}nav{display:flex;overflow-x:auto;padding-bottom:4px}nav a{flex:0 0 auto;border-left:0;border-bottom:2px solid transparent}nav a:hover,nav a.active{border-bottom-color:var(--cyan);border-left-color:transparent}.sidebar-footer{display:none}}
+    @media(max-width:680px){header{min-height:390px;padding:38px 24px}h1{font-size:48px}section{padding:28px 20px}.grid,.timeline,.hoist-demo{grid-template-columns:1fr}.arrow{height:30px;transform:rotate(90deg)}.compare{display:block;overflow-x:auto}}
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress"></div>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">JS</div><span>Interview Notes</span></div>
+      <nav id="nav">
+        <a href="#overview">1. Overview</a>
+        <a href="#mental-model">2. Mental Model</a>
+        <a href="#creation">3. Creation Phase</a>
+        <a href="#declarations">4. Declaration Matrix</a>
+        <a href="#var">5. <code>var</code> Hoisting</a>
+        <a href="#function">6. Function Hoisting</a>
+        <a href="#tdz">7. TDZ</a>
+        <a href="#scope">8. Scope Interaction</a>
+        <a href="#classes">9. Classes &amp; Imports</a>
+        <a href="#nodejs">10. Node.js Context</a>
+        <a href="#examples">11. Interview Examples</a>
+        <a href="#mistakes">12. Common Mistakes</a>
+        <a href="#questions">13. Rapid-Fire Q&amp;A</a>
+      </nav>
+      <div class="sidebar-footer">Hoisting · JavaScript + Node.js</div>
+    </aside>
+
+    <main>
+      <header>
+        <div class="eyebrow">Core JavaScript Concept</div>
+        <h1>Hoisting</h1>
+        <p class="subtitle">JavaScript creates bindings during context creation, before executable code begins.</p>
+        <div class="headline-answer"><strong>One-line answer:</strong> Hoisting is the observable behavior that declarations are registered in the lexical environment during the creation phase, before execution of statements begins.</div>
+      </header>
+
+      <section id="overview">
+        <h2>1. High-Level Overview</h2>
+        <p class="lead">Hoisting does not mean JavaScript physically moves declarations to the top of a file. It means that bindings exist before some or all of the executable code runs.</p>
+        <div class="grid">
+          <div class="card"><strong>Binding creation</strong>The engine allocates names in an Environment Record.</div>
+          <div class="card"><strong>Initialization differs</strong>Some bindings become usable immediately; others remain uninitialized.</div>
+          <div class="card"><strong>Declaration vs assignment</strong><code>var x = 10</code> creates a binding, initializes it to <code>undefined</code>, then assigns <code>10</code> later.</div>
+          <div class="card"><strong>Scope matters</strong>Hoisting occurs in function, block, module, and global lexical environments according to declaration rules.</div>
+        </div>
+        <div class="answer-bar"><b>Senior-level distinction:</b> Describe hoisting as binding behavior, not “moving code.” It is a consequence of the Execution Context creation phase.</div>
+      </section>
+
+      <section id="mental-model">
+        <h2>2. Mental Model</h2>
+        <p>Think of two phases: first the engine prepares the environment, then it executes source code line by line.</p>
+        <div class="hoist-demo">
+          <div class="phase">
+            <strong>Creation Phase</strong>
+            <span class="phase-line">create f</span>
+            <span class="phase-line">create var x → undefined</span>
+            <span class="phase-line">create let y → uninitialized</span>
+          </div>
+          <div class="arrow">→</div>
+          <div class="phase">
+            <strong>Execution Phase</strong>
+            <span class="phase-line">x = 10</span>
+            <span class="phase-line">y = 20</span>
+            <span class="phase-line">run statements</span>
+          </div>
+        </div>
+        <div class="demo-controls">
+          <button id="demoBefore">Before execution</button>
+          <button id="demoAfter">After assignment</button>
+        </div>
+        <p id="demoResult" class="muted">Creation: <code>f</code> is available; <code>x</code> is <code>undefined</code>; <code>y</code> is in the TDZ.</p>
+      </section>
+
+      <section id="creation">
+        <h2>3. Creation Phase</h2>
+        <div class="timeline">
+          <div class="timeline-step"><b>1 · Environment</b>Create the lexical environment and outer reference.</div>
+          <div class="timeline-step"><b>2 · Bindings</b>Register parameters, functions, vars, lets, consts, and classes.</div>
+          <div class="timeline-step"><b>3 · Initialize</b>Apply declaration-specific initialization or TDZ rules.</div>
+        </div>
+<pre><button class="copy">Copy</button><code>console.log(a); // undefined
+console.log(sayHi()); // works
+
+var a = 1;
+
+function sayHi() {
+  return "Hi";
+}</code></pre>
+        <p>Before execution, <code>sayHi</code> has a function object binding and <code>a</code> has a binding initialized to <code>undefined</code>.</p>
+      </section>
+
+      <section id="declarations">
+        <h2>4. Declaration Behavior Matrix</h2>
+        <table class="compare">
+          <thead><tr><th>Declaration</th><th>Binding created</th><th>Initial state</th><th>Before declaration access</th></tr></thead>
+          <tbody>
+            <tr><td><code>var x</code></td><td>Yes</td><td><code>undefined</code></td><td><code>undefined</code></td></tr>
+            <tr><td><code>let x</code></td><td>Yes</td><td>Uninitialized</td><td><code>ReferenceError</code>, TDZ</td></tr>
+            <tr><td><code>const x</code></td><td>Yes</td><td>Uninitialized</td><td><code>ReferenceError</code>, TDZ</td></tr>
+            <tr><td><code>function f()</code></td><td>Yes</td><td>Function object</td><td>Callable</td></tr>
+            <tr><td><code>class C</code></td><td>Yes</td><td>Uninitialized</td><td><code>ReferenceError</code>, TDZ</td></tr>
+            <tr><td><code>import x</code></td><td>Yes</td><td>Live module binding</td><td>Declared binding rules apply</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="var">
+        <h2>5. <code>var</code> Hoisting</h2>
+        <p>A <code>var</code> binding belongs to the nearest function or global environment and is initialized to <code>undefined</code> during creation.</p>
+<pre><button class="copy">Copy</button><code>function run() {
+  console.log(message); // undefined
+  var message = "Ready";
+  console.log(message); // Ready
+}
+
+run();</code></pre>
+        <p>The assignment <code>message = "Ready"</code> happens at runtime, not during declaration setup.</p>
+        <h3>Block behavior</h3>
+<pre><code>if (false) {
+  var enabled = true;
+}
+console.log(enabled); // undefined, not ReferenceError</code></pre>
+        <p>This can hide bugs; prefer <code>let</code> or <code>const</code> for block semantics.</p>
+      </section>
+
+      <section id="function">
+        <h2>6. Function Hoisting</h2>
+        <p>Function declarations are installed with their function object during the creation phase.</p>
+<pre><button class="copy">Copy</button><code>hello(); // works
+
+function hello() {
+  return "Hello";
+}</code></pre>
+        <h3>Function expressions are different</h3>
+<pre><button class="copy">Copy</button><code>hello(); // TypeError if var; ReferenceError if let/const
+
+var hello = function () {
+  return "Hello";
+};</code></pre>
+        <p>With <code>var</code>, the binding exists as <code>undefined</code>, so calling it produces a <code>TypeError</code>. With <code>let</code> or <code>const</code>, access is blocked by the TDZ.</p>
+        <h3>Arrow functions</h3>
+        <p>Arrow functions are function expressions. The variable binding's hoisting rules determine whether they can be used before the assignment.</p>
+      </section>
+
+      <section id="tdz">
+        <h2>7. Temporal Dead Zone</h2>
+        <p>The TDZ is the period between a lexical binding being created and initialized. During this period, reading or assigning through that binding can throw.</p>
+<pre><button class="copy">Copy</button><code>function test() {
+  console.log(value); // ReferenceError
+  let value = 42;
+}
+
+test();</code></pre>
+        <p>The <code>let</code> binding exists conceptually, but it is uninitialized. The TDZ ends when execution reaches the declaration and initialization is complete.</p>
+        <h3>TDZ edge cases</h3>
+<pre><code>typeof unknownName; // ReferenceError if unknownName is lexical below
+
+let unknownName = 1;</code></pre>
+        <p>Using <code>typeof</code> does not protect against a TDZ for an existing but uninitialized lexical binding.</p>
+      </section>
+
+      <section id="scope">
+        <h2>8. Interaction with Scope</h2>
+        <p>Hoisting happens per scope. A declaration is resolved through lexical scope, not merely by source position.</p>
+<pre><button class="copy">Copy</button><code>var value = "global";
+
+function outer() {
+  console.log(value); // undefined
+  var value = "local";
+}
+
+outer();</code></pre>
+        <p>The inner <code>var</code> creates a local binding that shadows the global binding. Its assigned value is not available until later execution.</p>
+        <h3>Block scope</h3>
+<pre><code>{
+  console.log(name); // ReferenceError
+  let name = "Asha";
+}</code></pre>
+      </section>
+
+      <section id="classes">
+        <h2>9. Classes and Imports</h2>
+        <p>Classes are lexically declared bindings and have TDZ behavior.</p>
+<pre><button class="copy">Copy</button><code>const instance = new Person(); // ReferenceError
+
+class Person {
+  constructor() {}
+}</code></pre>
+        <p>ES modules are instantiated and linked before evaluation. Imported bindings exist, but module cycles require careful design; there is no need to treat imports as JavaScript statements that execute at arbitrary locations.</p>
+      </section>
+
+      <section id="nodejs">
+        <h2>10. Node.js Context</h2>
+        <p>Hoisting is still JavaScript context behavior in Node.js, but module scope changes what bindings are visible.</p>
+        <ul>
+          <li>CommonJS module code is wrapped by Node.js, so top-level <code>var</code> is module-scoped rather than global.</li>
+          <li>ES modules have separate lexical module scope and live bindings.</li>
+          <li><code>require()</code> loads and executes modules synchronously in a dependency traversal.</li>
+          <li>Imports are resolved and linked before module evaluation.</li>
+          <li>Top-level declarations can affect module initialization order, especially in circular dependencies.</li>
+        </ul>
+<pre><button class="copy">Copy</button><code>// CommonJS
+console.log(config); // undefined
+var config = { port: 3000 };
+
+// config belongs to this module wrapper, not globalThis</code></pre>
+        <h3>Senior recommendation</h3>
+        <p>Prefer <code>const</code> and <code>let</code>, initialize dependencies immediately, avoid declarations being accessed before setup, and make module initialization explicit.</p>
+      </section>
+
+      <section id="examples">
+        <h2>11. Interview Examples</h2>
+        <details open>
+          <summary>Example 1: <code>var</code> output</summary>
+          <div>
+<pre><code>console.log(x);
+var x = 5;
+console.log(x);
+
+// undefined
+// 5</code></pre>
+            <p><code>x</code> is created and initialized to <code>undefined</code>; assignment occurs before the second log.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Example 2: Function declaration and <code>var</code></summary>
+          <div>
+<pre><code>function getName() { return "fn"; }
+
+var getName;
+
+console.log(getName()); // fn</code></pre>
+            <p>Redeclaration with <code>var</code> does not remove or reset an existing function binding without an assignment.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Example 3: Loop closure</summary>
+          <div>
+<pre><code>for (var i = 0; i < 3; i++) {
+  setTimeout(() => console.log(i), 0);
+}
+// 3 3 3
+
+for (let j = 0; j < 3; j++) {
+  setTimeout(() => console.log(j), 0);
+}
+// 0 1 2</code></pre>
+            <p><code>var</code> shares one binding; <code>let</code> creates per-iteration lexical bindings for the loop.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Example 4: TDZ catch</summary>
+          <div>
+<pre><code>const fn = () => console.log(color);
+let color = "blue";
+fn(); // blue</code></pre>
+            <p>At call time, <code>color</code> is initialized, so the closure works. The call itself is not made inside the TDZ.</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="mistakes">
+        <h2>12. Common Interview Mistakes</h2>
+        <div class="grid">
+          <div class="card"><strong>Wrong</strong>“JavaScript moves declarations to the top.”<br><br><span class="muted">Better: declarations are registered during context creation.</span></div>
+          <div class="card"><strong>Wrong</strong>“All declarations are initialized with <code>undefined</code>.”<br><br><span class="muted">Better: only <code>var</code> and parameters have declaration-specific initialization behavior; <code>let</code>, <code>const</code>, and classes enter TDZ.</span></div>
+          <div class="card"><strong>Wrong</strong>“TDZ means the variable does not exist.”<br><br><span class="muted">It exists as a binding but is uninitialized and unavailable.</span></div>
+          <div class="card"><strong>Wrong</strong>“Hoisting is the main reason to use <code>var</code>.”<br><br><span class="muted">Prefer <code>const</code> first, then <code>let</code>; use <code>var</code> only for legacy compatibility or a deliberate function-scoped behavior.</span></div>
+        </div>
+      </section>
+
+      <section id="questions">
+        <h2>13. Rapid-Fire Q&amp;A</h2>
+        <details open><summary>What is hoisting?</summary><div>It is binding registration during Execution Context creation, making declarations observable before their source statement executes.</div></details>
+        <details><summary>How is <code>var</code> hoisted?</summary><div>The binding is created and initialized to <code>undefined</code> in function/global scope.</div></details>
+        <details><summary>How are <code>let</code> and <code>const</code> hoisted?</summary><div>The bindings are created but remain uninitialized until declaration execution. Their names are in the TDZ before initialization.</div></details>
+        <details><summary>Are function declarations hoisted?</summary><div>Yes. They are created with their function object binding.</div></details>
+        <details><summary>Are function expressions hoisted?</summary><div>The variable binding follows its declaration keyword. The function object is assigned only during execution.</div></details>
+        <details><summary>What is the Temporal Dead Zone?</summary><div>The region where a lexical binding exists but cannot be accessed before initialization.</div></details>
+        <details><summary>Are classes hoisted?</summary><div>Class bindings are lexically declared and affected by TDZ, so they cannot be used before initialization.</div></details>
+        <details><summary>Does hoisting happen in Node.js modules?</summary><div>Yes, subject to CommonJS and ES module scope/linking rules. It is not a Node-only behavior.</div></details>
+        <div class="answer-bar"><b>Strong closing answer:</b> “Hoisting is a result of context creation. The engine registers bindings before line-by-line execution, but initialization differs by declaration. <code>var</code> starts as <code>undefined</code>, function declarations are initialized with function objects, and <code>let</code>, <code>const</code>, and classes enter the TDZ until declaration execution.”</div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const progress=document.getElementById("progress");
+    const navLinks=[...document.querySelectorAll("#nav a")];
+    const sections=[...document.querySelectorAll("section")];
+    function updateProgress(){
+      const scrollable=document.documentElement.scrollHeight-window.innerHeight;
+      progress.style.width=(scrollable>0?(window.scrollY/scrollable)*100:0)+"%";
+      let current=sections[0]?.id;
+      for(const section of sections){if(section.getBoundingClientRect().top<=180)current=section.id}
+      navLinks.forEach(link=>link.classList.toggle("active",link.getAttribute("href")==="#"+current));
+    }
+    window.addEventListener("scroll",updateProgress,{passive:true});updateProgress();
+
+    document.getElementById("demoBefore").onclick=()=>{
+      document.getElementById("demoResult").innerHTML="Creation: <code>f</code> is callable; <code>x</code> is <code>undefined</code>; <code>y</code> is in the TDZ.";
+    };
+    document.getElementById("demoAfter").onclick=()=>{
+      document.getElementById("demoResult").innerHTML="Execution: <code>x = 10</code> assigns a value; <code>y = 20</code> exits the TDZ.";
+    };
+    document.querySelectorAll(".copy").forEach(button=>{
+      button.onclick=async()=>{
+        await navigator.clipboard.writeText(button.parentElement.querySelector("code").innerText);
+        button.textContent="Copied";setTimeout(()=>button.textContent="Copy",1200);
+      };
+    });
+  </script>
+</body>
+</html>
