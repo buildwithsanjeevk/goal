@@ -1,7 +1,9 @@
-package com.example.registrationmail.mail;
+package com.example.emailconsumer.mail;
 
-import com.example.registrationmail.messaging.RabbitTopology;
-import com.example.registrationmail.messaging.UserRegisteredEvent;
+import com.example.emailconsumer.messaging.EmailRabbitTopology;
+import com.example.emailconsumer.messaging.UserRegisteredEvent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
@@ -10,6 +12,8 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class WelcomeEmailListener {
+
+	private static final Logger log = LoggerFactory.getLogger(WelcomeEmailListener.class);
 
 	private final JavaMailSender mailSender;
 	private final String fromAddress;
@@ -21,7 +25,7 @@ public class WelcomeEmailListener {
 		this.fromAddress = fromAddress;
 	}
 
-	@RabbitListener(queues = RabbitTopology.REGISTRATION_EMAIL_QUEUE)
+	@RabbitListener(queues = EmailRabbitTopology.REGISTRATION_EMAIL_QUEUE)
 	public void sendWelcomeEmail(UserRegisteredEvent event) {
 		SimpleMailMessage message = new SimpleMailMessage();
 		message.setFrom(fromAddress);
@@ -38,5 +42,6 @@ public class WelcomeEmailListener {
 				""".formatted(event.name(), event.eventId()));
 
 		mailSender.send(message);
+		log.info("Welcome email sent for registrationId={}", event.eventId());
 	}
 }

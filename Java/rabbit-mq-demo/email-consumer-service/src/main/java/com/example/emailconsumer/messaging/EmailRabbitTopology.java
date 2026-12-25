@@ -1,4 +1,4 @@
-package com.example.registrationmail.messaging;
+package com.example.emailconsumer.messaging;
 
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
@@ -10,11 +10,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration(proxyBeanMethods = false)
-public class RabbitTopology {
+public class EmailRabbitTopology {
 
 	public static final String USER_EVENTS_EXCHANGE = "user.events";
-	public static final String REGISTRATION_EMAIL_QUEUE = "user.registration.email";
 	public static final String REGISTRATION_EMAIL_ROUTING_KEY = "user.registered";
+	public static final String REGISTRATION_EMAIL_QUEUE = "user.registration.email";
 	public static final String DEAD_LETTER_EXCHANGE = "user.events.dlx";
 	public static final String REGISTRATION_EMAIL_DLQ = "user.registration.email.dlq";
 	public static final String DEAD_LETTER_ROUTING_KEY = "user.registered.dead";
