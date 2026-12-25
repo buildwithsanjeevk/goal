@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07111f">
+  <title>The JavaScript this Keyword — Interview Guide</title>
+  <style>
+    :root{--bg:#07111f;--panel:#0d1b2e;--panel-2:#111f35;--line:#233653;--text:#edf5ff;--muted:#a6b7cd;--cyan:#69d6ff;--green:#72e6bd;--yellow:#ffd166;--pink:#ff8fa3;--purple:#b69cff;--code:#d7e8ff;--shadow:0 20px 60px rgba(0,0,0,.28)}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}
+    body{margin:0;min-height:100vh;color:var(--text);line-height:1.65;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(circle at 15% 0%,rgba(105,214,255,.10),transparent 28rem),radial-gradient(circle at 90% 20%,rgba(182,156,255,.08),transparent 24rem),var(--bg)}
+    a{color:inherit}.progress{position:fixed;z-index:100;top:0;left:0;width:0;height:3px;background:linear-gradient(90deg,var(--cyan),var(--green))}
+    .layout{display:grid;grid-template-columns:260px minmax(0,920px);gap:48px;max-width:1280px;margin:auto;padding:28px}
+    .sidebar{position:sticky;top:28px;align-self:start;height:calc(100vh - 56px);display:flex;flex-direction:column;padding:22px;border:1px solid rgba(105,214,255,.10);border-radius:18px;background:rgba(13,27,46,.88);backdrop-filter:blur(16px);box-shadow:var(--shadow)}
+    .brand{display:flex;align-items:center;gap:10px;margin-bottom:18px;font-weight:800}.brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--cyan);color:#05111d;font-size:16px}
+    nav{overflow-y:auto;padding-right:8px}nav a{display:block;margin:3px 0;padding:7px 10px;border-left:2px solid transparent;border-radius:6px;color:var(--muted);font-size:13px;text-decoration:none;transition:.18s}
+    nav a:hover,nav a.active{border-left-color:var(--cyan);background:rgba(105,214,255,.07);color:var(--text)}.sidebar-footer{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+    main{min-width:0}header{min-height:460px;display:flex;flex-direction:column;justify-content:center;padding:64px 58px;border:1px solid rgba(105,214,255,.12);border-radius:24px;background:linear-gradient(135deg,rgba(105,214,255,.10),transparent 45%),rgba(13,27,46,.78);box-shadow:var(--shadow);overflow:hidden;position:relative}
+    header:after{content:"";position:absolute;right:-70px;bottom:-140px;width:360px;height:360px;border:1px solid rgba(105,214,255,.12);border-radius:50%;box-shadow:0 0 0 38px rgba(105,214,255,.025),0 0 0 76px rgba(105,214,255,.018)}
+    .eyebrow{color:var(--green);font-size:13px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}h1{max-width:760px;margin:12px 0 18px;font-size:clamp(44px,7vw,78px);line-height:1.02;letter-spacing:-.055em}.subtitle{max-width:650px;margin:0;color:var(--muted);font-size:18px}
+    .headline-answer{max-width:720px;margin-top:28px;padding:14px 18px;border-left:3px solid var(--cyan);border-radius:0 10px 10px 0;background:rgba(105,214,255,.07);font-size:16px}
+    section{scroll-margin-top:24px;margin-top:22px;padding:38px 42px;border:1px solid rgba(167,183,205,.10);border-radius:18px;background:rgba(13,27,46,.66)}section h2{margin:0 0 18px;font-size:32px;line-height:1.2;letter-spacing:-.035em}section h3{margin:28px 0 10px;font-size:20px}section p{margin:8px 0 14px}.lead{color:#c7d5e6;font-size:17px}.muted{color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{padding:18px;border:1px solid var(--line);border-radius:12px;background:rgba(17,31,53,.72)}.card strong{display:block;margin-bottom:5px;color:var(--cyan)}
+    .timeline{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.timeline-step{padding:17px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)}.timeline-step b{display:block;color:var(--yellow);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+    pre{position:relative;margin:14px 0;padding:18px;overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#06101e;color:var(--code);line-height:1.55;tab-size:2}code{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:13.5px}p code,li code{padding:2px 5px;border-radius:5px;background:rgba(105,214,255,.08);color:var(--cyan)}
+    .copy{position:absolute;top:8px;right:8px;border:1px solid var(--line);border-radius:7px;background:#111f35;color:var(--muted);padding:5px 8px;font-size:11px;cursor:pointer}.copy:hover{color:var(--text)}
+    .tags{display:flex;flex-wrap:wrap;gap:8px}.tag{padding:5px 9px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:12px}
+    .compare{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}.compare th,.compare td{border:1px solid var(--line);padding:11px 12px;text-align:left;vertical-align:top}.compare th{background:var(--panel-2);color:var(--cyan)}
+    details{margin:10px 0;border:1px solid var(--line);border-radius:10px;background:rgba(17,31,53,.50)}summary{padding:13px 16px;cursor:pointer;color:#dcecff;font-weight:700}details div{padding:0 16px 14px;color:var(--muted)}details[open] summary{color:var(--green)}
+    .answer-bar{margin:16px 0;padding:16px 18px;border-radius:12px;background:linear-gradient(90deg,rgba(114,230,189,.10),rgba(105,214,255,.05));border:1px solid rgba(114,230,189,.16)}.answer-bar b{color:var(--green)}
+    ul,ol{padding-left:22px}li{margin:7px 0}
+    .this-demo{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}.demo-panel{padding:17px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)}.demo-panel strong{display:block;color:var(--cyan);margin-bottom:8px}.demo-controls{display:flex;flex-wrap:wrap;gap:8px}.demo-controls button{border:1px solid var(--line);border-radius:7px;background:#111f35;color:var(--muted);padding:7px 10px;cursor:pointer}.demo-controls button:hover{color:var(--text)}.result-box{min-height:72px;margin-top:12px;padding:12px;border-radius:8px;background:#091426;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+    @media(max-width:980px){.layout{grid-template-columns:1fr;padding:16px}.sidebar{position:relative;top:0;height:auto;padding:12px 14px}nav{display:flex;overflow-x:auto;padding-bottom:4px}nav a{flex:0 0 auto;border-left:0;border-bottom:2px solid transparent}nav a:hover,nav a.active{border-bottom-color:var(--cyan);border-left-color:transparent}.sidebar-footer{display:none}}
+    @media(max-width:680px){header{min-height:390px;padding:38px 24px}h1{font-size:48px}section{padding:28px 20px}.grid,.timeline,.this-demo{grid-template-columns:1fr}.compare{display:block;overflow-x:auto}}
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress"></div>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">JS</div><span>Interview Notes</span></div>
+      <nav id="nav">
+        <a href="#overview">1. Overview</a>
+        <a href="#mental-model">2. Mental Model</a>
+        <a href="#rules">3. Binding Rules</a>
+        <a href="#method">4. Method Call</a>
+        <a href="#plain">5. Plain Call</a>
+        <a href="#explicit">6. call, apply, bind</a>
+        <a href="#constructor">7. Constructor Call</a>
+        <a href="#arrows">8. Arrow Functions</a>
+        <a href="#classes">9. Classes</a>
+        <a href="#strict">10. Strict Mode</a>
+        <a href="#nodejs">11. Node.js Perspective</a>
+        <a href="#common">12. Common Patterns</a>
+        <a href="#examples">13. Interview Examples</a>
+        <a href="#mistakes">14. Common Mistakes</a>
+        <a href="#questions">15. Rapid-Fire Q&amp;A</a>
+      </nav>
+      <div class="sidebar-footer">this Keyword · JavaScript + Node.js</div>
+    </aside>
+
+    <main>
+      <header>
+        <div class="eyebrow">Core JavaScript Concept</div>
+        <h1>the <code>this</code> Keyword</h1>
+        <p class="subtitle">A dynamic binding that depends primarily on how a regular function is invoked.</p>
+        <div class="headline-answer"><strong>One-line answer:</strong> <code>this</code> is a per-Execution-Context binding whose value is determined by the call form; arrow functions instead capture <code>this</code> lexically from their surrounding scope.</div>
+      </header>
+
+      <section id="overview">
+        <h2>1. High-Level Overview</h2>
+        <p class="lead"><code>this</code> is not resolved like an ordinary lexical variable. For regular functions, the engine determines it from the invocation.</p>
+        <div class="grid">
+          <div class="card"><strong>Method call</strong><code>obj.method()</code> normally binds <code>this</code> to <code>obj</code>.</div>
+          <div class="card"><strong>Plain call</strong><code>fn()</code> uses strict-mode <code>undefined</code> or runtime-specific fallback behavior.</div>
+          <div class="card"><strong>Explicit binding</strong><code>call</code>, <code>apply</code>, and <code>bind</code> control the binding.</div>
+          <div class="card"><strong>Lexical binding</strong>Arrow functions capture <code>this</code> from the surrounding execution context.</div>
+        </div>
+        <div class="answer-bar"><b>Interview distinction:</b> <code>this</code> is about invocation. Lexical scope is about identifier lookup. Do not describe <code>this</code> as merely “the object before the dot.”</div>
+      </section>
+
+      <section id="mental-model">
+        <h2>2. Mental Model</h2>
+        <p>Ask what function is invoked and how it is invoked. The call form determines the binding.</p>
+        <div class="this-demo">
+          <div class="demo-panel">
+            <strong>Interactive binding</strong>
+            <div class="demo-controls">
+              <button data-result="Method call: this = account">obj.method()</button>
+              <button data-result="Constructor call: this = new object">new Fn()</button>
+              <button data-result="Plain strict call: this = undefined">fn()</button>
+              <button data-result="Explicit call: this = supplied object">fn.call(obj)</button>
+              <button data-result="Arrow function: this = lexical surroundings">arrow()</button>
+            </div>
+          </div>
+          <div class="demo-panel">
+            <strong>Result</strong>
+            <div class="result-box" id="thisResult">Select an invocation form.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="rules">
+        <h2>3. Binding Rules</h2>
+        <p>Use the following priority: arrow or lexical functions, <code>new</code>, explicit binding, implicit method binding, plain call fallback.</p>
+        <div class="timeline">
+          <div class="timeline-step"><b>1 · Arrow</b>Use enclosing lexical <code>this</code></div>
+          <div class="timeline-step"><b>2 · New / explicit</b>Created or supplied object</div>
+          <div class="timeline-step"><b>3 · Method / plain</b>Receiver or runtime fallback</div>
+        </div>
+        <table class="compare">
+          <thead><tr><th>Call form</th><th>Regular function <code>this</code></th><th>Arrow function</th></tr></thead>
+          <tbody>
+            <tr><td>Method: <code>obj.method()</code></td><td><code>obj</code></td><td>Captured from surrounding scope</td></tr>
+            <tr><td>Plain: <code>fn()</code></td><td><code>undefined</code> in strict mode</td><td>Captured; call form irrelevant</td></tr>
+            <tr><td><code>fn.call(obj)</code></td><td><code>obj</code></td><td>Captured; cannot be rebound</td></tr>
+            <tr><td><code>fn.apply(obj, args)</code></td><td><code>obj</code></td><td>Captured; cannot be rebound</td></tr>
+            <tr><td><code>fn.bind(obj)</code></td><td>Bound to <code>obj</code></td><td>Captured; cannot be rebound</td></tr>
+            <tr><td><code>new Fn()</code></td><td>New instance</td><td>Arrows cannot be constructors</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="method">
+        <h2>4. Method Call</h2>
+        <p>When a function is called as a property, the base object is used as the receiver unless detached, optional-call, or another binding rule changes it.</p>
+<pre><button class="copy">Copy</button><code>const account = {
+  balance: 100,
+  withdraw(amount) {
+    this.balance -= amount;
+  }
+};
+
+account.withdraw(25);
+console.log(account.balance); // 75</code></pre>
+        <p><code>this</code> is <code>account</code> because the reference base is <code>account</code>.</p>
+        <h3>Losing the receiver</h3>
+<pre><button class="copy">Copy</button><code>const withdraw = account.withdraw;
+withdraw(25); // strict/undefined this; can throw</code></pre>
+        <p>The function is no longer called as <code>account.withdraw()</code>, so the implicit receiver is lost.</p>
+      </section>
+
+      <section id="plain">
+        <h2>5. Plain Function Call</h2>
+        <p>In strict mode, a plain function call provides <code>undefined</code> as <code>this</code>. Browser classic scripts or Node modules may define runtime fallback behavior for sloppy code, but strict mode and modern module code avoid that ambiguity.</p>
+<pre><button class="copy">Copy</button><code>"use strict";
+
+function show() {
+  console.log(this);
+}
+
+show(); // undefined</code></pre>
+        <p>For Node.js CommonJS or ES modules, place strictness in the module context and test assumptions rather than relying on global fallback behavior.</p>
+      </section>
+
+      <section id="explicit">
+        <h2>6. <code>call</code>, <code>apply</code>, and <code>bind</code></h2>
+        <p>These methods establish or create a binding explicitly for a regular function.</p>
+        <table class="compare">
+          <thead><tr><th>Method</th><th>Argument form</th><th>Returns</th></tr></thead>
+          <tbody>
+            <tr><td><code>call</code></td><td><code>fn.call(thisArg, a, b)</code></td><td>Invokes immediately</td></tr>
+            <tr><td><code>apply</code></td><td><code>fn.apply(thisArg, [a, b])</code></td><td>Invokes immediately</td></tr>
+            <tr><td><code>bind</code></td><td><code>fn.bind(thisArg, a)</code></td><td>Returns bound function</td></tr>
+          </tbody>
+        </table>
+<pre><button class="copy">Copy</button><code>function introduce(role) {
+  return `${this.name}: ${role}`;
+}
+
+const person = { name: "Asha" };
+
+introduce.call(person, "Engineer"); // "Asha: Engineer"
+introduce.apply(person, ["Lead"]);  // "Asha: Lead"
+
+const bound = introduce.bind(person, "Architect");
+bound(); // "Asha: Architect"</code></pre>
+        <p><code>bind</code> can also pre-bind arguments. Its <code>this</code> binding cannot be overridden by later calls.</p>
+      </section>
+
+      <section id="constructor">
+        <h2>7. Constructor Call</h2>
+        <p>Calling a regular function with <code>new</code> creates a new object and binds <code>this</code> to it, unless the constructor explicitly returns an object.</p>
+<pre><button class="copy">Copy</button><code>function Person(name) {
+  this.name = name;
+}
+
+const person = new Person("Asha");
+console.log(person.name); // "Asha"</code></pre>
+        <div class="timeline">
+          <div class="timeline-step"><b>1 · Create</b>Allocate a new instance</div>
+          <div class="timeline-step"><b>2 · Bind</b>Set <code>this</code> to that instance</div>
+          <div class="timeline-step"><b>3 · Initialize</b>Run constructor statements</div>
+        </div>
+        <p>Arrow functions do not have their own <code>this</code> binding and cannot be used with <code>new</code>.</p>
+      </section>
+
+      <section id="arrows">
+        <h2>8. Arrow Functions</h2>
+        <p>Arrow functions do not create their own <code>this</code>. They capture the lexical <code>this</code> value of the surrounding execution context.</p>
+<pre><button class="copy">Copy</button><code>const team = {
+  name: "Payments",
+  delayedNames: ["Asha", "Ravi"],
+
+  show() {
+    this.delayedNames.forEach(name => {
+      console.log(this.name, name);
+    });
+  }
+};
+
+team.show(); // Payments Asha, Payments Ravi</code></pre>
+        <p>The arrow captures <code>this</code> from <code>show</code>, so it remains <code>team</code> inside the callback.</p>
+        <h3>Arrow limitations</h3>
+        <ul>
+          <li>No own <code>this</code>; <code>call</code>, <code>apply</code>, and <code>bind</code> cannot replace it.</li>
+          <li>Cannot be used as constructors with <code>new</code>.</li>
+          <li>No <code>arguments</code> object of their own.</li>
+          <li>Not appropriate for object methods that need the object's receiver.</li>
+        </ul>
+      </section>
+
+      <section id="classes">
+        <h2>9. Classes and <code>this</code></h2>
+        <p>Methods are regular functions with dynamic <code>this</code>. Class field arrows capture lexical <code>this</code> from the instance field environment.</p>
+<pre><button class="copy">Copy</button><code>class User {
+  constructor(name) {
+    this.name = name;
+  }
+
+  regular() {
+    console.log(this.name);
+  }
+
+  arrow = () => {
+    console.log(this.name);
+  };
+}
+
+const user = new User("Asha");
+const regular = user.regular;
+regular(); // Throws or undefined in strict mode
+
+user.arrow(); // Asha
+const arrow = user.arrow;
+arrow(); // Asha</code></pre>
+        <p>Useful pattern: use class-field arrows only for callbacks that need stable instance binding; otherwise bind or pass the callback in a way that preserves receiver context.</p>
+      </section>
+
+      <section id="strict">
+        <h2>10. Strict Mode</h2>
+        <p>Strict mode prevents the engine from silently substituting the global object for <code>undefined</code> in plain or lost-receiver calls.</p>
+<pre><button class="copy">Copy</button><code>function identify() {
+  "use strict";
+  return this;
+}
+
+identify(); // undefined</code></pre>
+        <p>ES modules and class bodies execute in strict mode. This makes strict <code>this</code> behavior predictable and should be assumed in modern Node.js code.</p>
+      </section>
+
+      <section id="nodejs">
+        <h2>11. Node.js Perspective</h2>
+        <ul>
+          <li>ES modules and class methods follow strict-mode behavior.</li>
+          <li>CommonJS module code can be wrapped and uses module wrapper semantics, but avoid relying on module wrapper <code>this</code>.</li>
+          <li>Express handlers, event emitter callbacks, timers, and stream callbacks have different receiver values or no guaranteed object receiver.</li>
+          <li>Node's promise callbacks do not provide a business object as <code>this</code>; capture data or bind explicitly.</li>
+          <li>Event handler APIs may temporarily set <code>this</code>, but arrow callbacks remove that dynamic behavior.</li>
+        </ul>
+<pre><button class="copy">Copy</button><code>const emitter = new EventEmitter();
+
+emitter.on("ready", function () {
+  console.log(this === emitter); // true for this emitter API
+});
+
+emitter.on("ready", () => {
+  console.log(this); // lexical this, not emitter
+});</code></pre>
+      </section>
+
+      <section id="common">
+        <h2>12. Common Patterns</h2>
+        <details open>
+          <summary>Preserve receiver with <code>bind</code></summary>
+          <div>
+<pre><code>class Service {
+  constructor() {
+    this.run = this.run.bind(this);
+  }
+  run() { /* this === instance */ }
+}</code></pre>
+          </div>
+        </details>
+        <details>
+          <summary>Use arrow for callbacks</summary>
+          <div>
+<pre><code>class Page {
+  load() {
+    fetch("/api").then(() => this.render());
+  }
+}</code></pre>
+          </div>
+        </details>
+        <details>
+          <summary>Prefer closure or parameter injection</summary>
+          <div>
+<pre><code>function processUser(user) {
+  return () => user.id;
+}</code></pre>
+          </div>
+        </details>
+        <details>
+          <summary>Destructure methods only deliberately</summary>
+          <div>
+<pre><code>const { withdraw } = account;
+withdraw.call(account, 25); // explicit receiver</code></pre>
+          </div>
+        </details>
+      </section>
+
+      <section id="examples">
+        <h2>13. Interview Examples</h2>
+        <details open>
+          <summary>Example 1: Output</summary>
+          <div>
+<pre><code>const obj = {
+  name: "Asha",
+  greet() {
+    console.log(this.name);
+  }
+};
+
+const greet = obj.greet;
+greet(); // undefined or ReferenceError, depending strict mode/context</code></pre>
+            <p>Detaching the method removes the implicit object receiver. In strict mode, <code>this</code> is <code>undefined</code> inside <code>greet</code>.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Example 2: Arrow callback</summary>
+          <div>
+<pre><code>const obj = {
+  value: 10,
+  regular() {
+    [1, 2].forEach(function () {
+      console.log(this.value);
+    });
+  }
+};
+obj.regular(); // undefined twice in strict mode</code></pre>
+            <p>The regular callback gets a new plain-callback <code>this</code>, not <code>obj</code>. An arrow would capture <code>regular</code>'s <code>this</code>.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Example 3: <code>call</code>, <code>bind</code>, and arrow</summary>
+          <div>
+<pre><code>function fn() { return this?.value; }
+const bound = fn.bind({ value: 1 });
+bound.call({ value: 2 }); // 1
+
+const arrow = () => bound();
+arrow.call({ value: 3 }); // 1</code></pre>
+            <p>The bound function keeps the bound <code>this</code>; <code>call</code> cannot replace it. The arrow cannot alter that bound function's binding.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Example 4: Constructor return</summary>
+          <div>
+<pre><code>function Fn() {
+  this.value = 1;
+  return { value: 2 };
+}
+
+new Fn().value; // 2</code></pre>
+            <p>An explicitly returned object replaces the newly created default instance.</p>
+          </div>
+        </details>
+      </section>
+
+      <section id="mistakes">
+        <h2>14. Common Interview Mistakes</h2>
+        <div class="grid">
+          <div class="card"><strong>Wrong</strong>“<code>this</code> always refers to the object before the dot.”<br><br><span class="muted">Receiver is only one binding rule; use the full call form.</span></div>
+          <div class="card"><strong>Wrong</strong>“Arrow functions have no <code>this</code>.”<br><br><span class="muted">They have a lexically resolved <code>this</code>; they do not create their own binding.</span></div>
+          <div class="card"><strong>Wrong</strong>“<code>bind</code> invokes immediately.”<br><br><span class="muted"><code>bind</code> creates a function; <code>call</code> and <code>apply</code> invoke immediately.</span></div>
+          <div class="card"><strong>Wrong</strong>“<code>this</code> is scope.”<br><br><span class="muted"><code>this</code> is an Execution Context binding; scope controls ordinary identifier lookup.</span></div>
+        </div>
+      </section>
+
+      <section id="questions">
+        <h2>15. Rapid-Fire Q&amp;A</h2>
+        <details open><summary>What is <code>this</code>?</summary><div>A binding associated with an Execution Context for regular function calls, with a value determined by invocation rules.</div></details>
+        <details><summary>What does <code>this</code> mean in a method call?</summary><div>The receiver/base object normally becomes <code>this</code>.</div></details>
+        <details><summary>What does <code>this</code> mean in strict mode for a plain call?</summary><div><code>undefined</code>, instead of implicit global-object fallback.</div></details>
+        <details><summary>How do <code>call</code>, <code>apply</code>, and <code>bind</code> differ?</summary><div><code>call</code> invokes with argument list, <code>apply</code> invokes with argument array, and <code>bind</code> returns a permanently bound function.</div></details>
+        <details><summary>What does <code>this</code> mean in a constructor?</summary><div>It refers to the new instance by default.</div></details>
+        <details><summary>How do arrow functions handle <code>this</code>?</summary><div>They capture <code>this</code> lexically and cannot create or rebind their own <code>this</code>.</div></details>
+        <details><summary>Are arrow functions suitable as object methods?</summary><div>Usually not when the method depends on a receiver, because they capture the surrounding <code>this</code>.</div></details>
+        <details><summary>How should Node.js callbacks be written for stable instance state?</summary><div>Use arrow callbacks, bind the method, pass a closure, or inject the instance/state explicitly.</div></details>
+        <div class="answer-bar"><b>Strong closing answer:</b> “For regular functions, <code>this</code> is determined by invocation: method receiver, explicit <code>call/apply/bind</code>, constructor instance, or strict plain-call fallback. Arrow functions are lexical: they capture <code>this</code> from their surrounding scope and cannot rebind it.”</div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const progress=document.getElementById("progress");
+    const navLinks=[...document.querySelectorAll("#nav a")];
+    const sections=[...document.querySelectorAll("section")];
+    function updateProgress(){
+      const scrollable=document.documentElement.scrollHeight-window.innerHeight;
+      progress.style.width=(scrollable>0?(window.scrollY/scrollable)*100:0)+"%";
+      let current=sections[0]?.id;
+      for(const section of sections){if(section.getBoundingClientRect().top<=180)current=section.id}
+      navLinks.forEach(link=>link.classList.toggle("active",link.getAttribute("href")==="#"+current));
+    }
+    window.addEventListener("scroll",updateProgress,{passive:true});updateProgress();
+
+    document.querySelectorAll(".demo-controls button").forEach(button=>{
+      button.onclick=()=>{document.getElementById("thisResult").textContent=button.dataset.result};
+    });
+    document.querySelectorAll(".copy").forEach(button=>{
+      button.onclick=async()=>{
+        await navigator.clipboard.writeText(button.parentElement.querySelector("code").innerText);
+        button.textContent="Copied";setTimeout(()=>button.textContent="Copy",1200);
+      };
+    });
+  </script>
+</body>
+</html>

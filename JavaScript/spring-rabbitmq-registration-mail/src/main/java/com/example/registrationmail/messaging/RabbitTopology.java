@@ -1,0 +1,60 @@
+package com.example.registrationmail.messaging;
+
+import org.springframework.amqp.core.Binding;
+import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.DirectExchange;
+import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.QueueBuilder;
+import org.springframework.amqp.core.TopicExchange;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+public class RabbitTopology {
+
+	public static final String USER_EVENTS_EXCHANGE = "user.events";
+	public static final String REGISTRATION_EMAIL_QUEUE = "user.registration.email";
+	public static final String REGISTRATION_EMAIL_ROUTING_KEY = "user.registered";
+	public static final String DEAD_LETTER_EXCHANGE = "user.events.dlx";
+	public static final String REGISTRATION_EMAIL_DLQ = "user.registration.email.dlq";
+	public static final String DEAD_LETTER_ROUTING_KEY = "user.registered.dead";
+
+	@Bean
+	TopicExchange userEventsExchange() {
+		return new TopicExchange(USER_EVENTS_EXCHANGE, true, false);
+	}
+
+	@Bean
+	Queue registrationEmailQueue() {
+		return QueueBuilder.durable(REGISTRATION_EMAIL_QUEUE)
+				.deadLetterExchange(DEAD_LETTER_EXCHANGE)
+				.deadLetterRoutingKey(DEAD_LETTER_ROUTING_KEY)
+				.build();
+	}
+
+	@Bean
+	Binding registrationEmailBinding(Queue registrationEmailQueue, TopicExchange userEventsExchange) {
+		return BindingBuilder.bind(registrationEmailQueue)
+				.to(userEventsExchange)
+				.with(REGISTRATION_EMAIL_ROUTING_KEY);
+	}
+
+	@Bean
+	DirectExchange userEventsDeadLetterExchange() {
+		return new DirectExchange(DEAD_LETTER_EXCHANGE, true, false);
+	}
+
+	@Bean
+	Queue registrationEmailDeadLetterQueue() {
+		return QueueBuilder.durable(REGISTRATION_EMAIL_DLQ).build();
+	}
+
+	@Bean
+	Binding registrationEmailDeadLetterBinding(
+			Queue registrationEmailDeadLetterQueue,
+			DirectExchange userEventsDeadLetterExchange) {
+		return BindingBuilder.bind(registrationEmailDeadLetterQueue)
+				.to(userEventsDeadLetterExchange)
+				.with(DEAD_LETTER_ROUTING_KEY);
+	}
+}
