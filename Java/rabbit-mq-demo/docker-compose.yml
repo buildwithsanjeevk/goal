@@ -1,0 +1,79 @@
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: demo
+      RABBITMQ_DEFAULT_PASS: demo
+    ports:
+      - "${RABBITMQ_AMQP_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+
+  registration-publisher:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_DIR: spring-rabbitmq-registration-mail
+    image: rabbit-mq-demo/registration-publisher:local
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: demo
+      RABBITMQ_PASSWORD: demo
+    ports:
+      - "${PUBLISHER_HTTP_PORT:-8080}:8080"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  email-consumer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_DIR: email-consumer-service
+    image: rabbit-mq-demo/email-consumer:local
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: demo
+      RABBITMQ_PASSWORD: demo
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+    deploy:
+      replicas: 3
+
+  registration-audit-consumer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_DIR: registration-audit-service
+    image: rabbit-mq-demo/registration-audit-consumer:local
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: demo
+      RABBITMQ_PASSWORD: demo
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped

@@ -118,6 +118,32 @@ Both publisher and relevant consumer declare their shared exchange with identica
 
 Requires Java 21+ and Docker Compose. Start each application in its own terminal, from the repository root.
 
+### Run the complete stack in Docker
+
+From the repository root, one Dockerfile builds each Spring Boot app into its own image, and Compose starts the publisher, both consumers, RabbitMQ, and Mailpit. The email consumer runs **3 replicas by default**; all replicas compete on the same `user.registration.email` queue.
+
+```bash
+docker compose up --build -d
+```
+
+The API is at **http://localhost:8080**, Mailpit at **http://localhost:8025**, and RabbitMQ Management at **http://localhost:15672** (`demo` / `demo`). Try either `curl` request below. Follow logs with `docker compose logs -f registration-publisher email-consumer registration-audit-consumer`; stop the stack with `docker compose down`.
+
+To raise or lower the email consumer count, for example to run five instances:
+
+```bash
+docker compose up --scale email-consumer=5 -d
+```
+
+The same container image and queue are used by every replica; RabbitMQ distributes each email message to one available consumer. The email service's `EMAIL_CONSUMER_CONCURRENCY` and `EMAIL_CONSUMER_MAX_CONCURRENCY` settings can control listener concurrency inside each replica.
+
+The demo credentials are for this local Compose network only. If the default host ports are already in use, override them, for example:
+
+```bash
+PUBLISHER_HTTP_PORT=8081 RABBITMQ_AMQP_PORT=5674 \
+RABBITMQ_MANAGEMENT_PORT=15674 MAILPIT_SMTP_PORT=1026 \
+MAILPIT_UI_PORT=8026 docker compose up --build -d
+```
+
 ### 1. Start RabbitMQ and Mailpit
 
 ```bash

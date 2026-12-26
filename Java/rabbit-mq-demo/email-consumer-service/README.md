@@ -4,6 +4,8 @@ Independent Spring Boot **4.2.1** / Java 21 application. It owns the welcome-ema
 
 ## Start the demo
 
+To run all apps as containers, use the repository-root [Docker setup](../README.md#run-the-complete-stack-in-docker). The Compose stack starts three email-consumer replicas by default.
+
 Start RabbitMQ and Mailpit using the Compose file in the publisher project, then run this service before the publisher:
 
 ```bash
@@ -29,6 +31,7 @@ Send a registration to `http://localhost:8080/api/registrations`; the email appe
 - It also declares the email-specific DLX and DLQ. After three listener attempts, a rejected message is routed to `user.registration.email.dlq`.
 - `WelcomeEmailListener` handles one event and sends the email with `JavaMailSender`. A success INFO log includes the event ID, not the recipient's address.
 - To add capacity, run additional instances of this same application. All instances consume the same stable queue, so RabbitMQ distributes work among them. Do not name a separate queue for each pod.
+- With the root Compose stack, scale horizontally with `docker compose up --scale email-consumer=5 -d` (replace `5` with the desired replica count). Compose starts/stops replicas while keeping them on `user.registration.email`.
 - For a local two-instance demo, run `EMAIL_CONSUMER_CONCURRENCY=1 EMAIL_CONSUMER_MAX_CONCURRENCY=1 ./mvnw spring-boot:run` in two terminals. Both connect to `user.registration.email`.
 - To add another independent subscriber such as analytics, that service should own a separate queue and binding; it will receive its own copy of matching events.
 

@@ -1,0 +1,9 @@
+.git
+**/target
+**/.mvn
+**/mvnw
+**/mvnw.cmd
+**/.idea
+**/.vscode
+**/.DS_Store
+**/.env
