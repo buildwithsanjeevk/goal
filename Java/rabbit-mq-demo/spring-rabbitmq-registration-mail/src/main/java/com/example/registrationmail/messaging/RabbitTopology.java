@@ -1,5 +1,6 @@
 package com.example.registrationmail.messaging;
 
+import org.springframework.amqp.core.HeadersExchange;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -9,9 +10,19 @@ public class RabbitTopology {
 
 	public static final String USER_EVENTS_EXCHANGE = "user.events";
 	public static final String REGISTRATION_EMAIL_ROUTING_KEY = "user.registered";
+	public static final String USER_EVENTS_HEADERS_EXCHANGE = "user.events.headers";
+	public static final String EVENT_TYPE_HEADER = "eventType";
+	public static final String USER_REGISTERED_EVENT_TYPE = "user.registered";
+	public static final String SCHEMA_VERSION_HEADER = "schemaVersion";
+	public static final String USER_REGISTERED_SCHEMA_VERSION = "1";
 
 	@Bean
 	TopicExchange userEventsExchange() {
 		return new TopicExchange(USER_EVENTS_EXCHANGE, true, false);
+	}
+
+	@Bean
+	HeadersExchange userEventsHeadersExchange() {
+		return new HeadersExchange(USER_EVENTS_HEADERS_EXCHANGE, true, false);
 	}
 }

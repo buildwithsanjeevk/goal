@@ -27,4 +27,14 @@ public class RegistrationController {
 				"ACCEPTED",
 				"Registration accepted; welcome email processing is asynchronous."));
 	}
+
+	@PostMapping("/headers")
+	public ResponseEntity<RegistrationResponse> registerWithHeaderExchange(
+			@Valid @RequestBody RegistrationRequest request) {
+		UUID registrationId = registrationPublisher.registerWithHeaders(request);
+		return ResponseEntity.accepted().body(new RegistrationResponse(
+				registrationId,
+				"ACCEPTED",
+				"Registration event accepted using the header exchange."));
+	}
 }

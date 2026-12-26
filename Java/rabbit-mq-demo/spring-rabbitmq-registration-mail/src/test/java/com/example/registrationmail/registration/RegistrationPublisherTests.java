@@ -44,4 +44,37 @@ class RegistrationPublisherTests {
 		assertEquals(MessageDeliveryMode.PERSISTENT, message.getMessageProperties().getDeliveryMode());
 		assertEquals(registrationId.toString(), message.getMessageProperties().getMessageId());
 	}
+
+	@Test
+	void publishesHeaderRoutedRegistrationWithMatchingHeaders() {
+		RabbitTemplate rabbitTemplate = mock(RabbitTemplate.class);
+		RegistrationPublisher publisher = new RegistrationPublisher(rabbitTemplate);
+
+		var registrationId = publisher.registerWithHeaders(
+				new RegistrationRequest(" Asha Sharma ", " asha@example.com "));
+
+		ArgumentCaptor<UserRegisteredEvent> eventCaptor = ArgumentCaptor.forClass(UserRegisteredEvent.class);
+		ArgumentCaptor<MessagePostProcessor> postProcessorCaptor = ArgumentCaptor.forClass(MessagePostProcessor.class);
+		verify(rabbitTemplate).convertAndSend(
+				eq(RabbitTopology.USER_EVENTS_HEADERS_EXCHANGE),
+				eq(""),
+				eventCaptor.capture(),
+				postProcessorCaptor.capture());
+
+		UserRegisteredEvent event = eventCaptor.getValue();
+		assertEquals(registrationId, event.eventId());
+		assertEquals("Asha Sharma", event.name());
+		assertEquals("asha@example.com", event.email());
+
+		Message message = postProcessorCaptor.getValue().postProcessMessage(
+				new Message(new byte[0], new MessageProperties()));
+		assertEquals(MessageDeliveryMode.PERSISTENT, message.getMessageProperties().getDeliveryMode());
+		assertEquals(registrationId.toString(), message.getMessageProperties().getMessageId());
+		assertEquals(
+				RabbitTopology.USER_REGISTERED_EVENT_TYPE,
+				message.getMessageProperties().getHeaders().get(RabbitTopology.EVENT_TYPE_HEADER));
+		assertEquals(
+				RabbitTopology.USER_REGISTERED_SCHEMA_VERSION,
+				message.getMessageProperties().getHeaders().get(RabbitTopology.SCHEMA_VERSION_HEADER));
+	}
 }

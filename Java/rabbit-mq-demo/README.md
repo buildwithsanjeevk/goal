@@ -1,0 +1,249 @@
+# RabbitMQ Event Routing Demo
+
+A Java 21 / Spring Boot 4.2.1 demo that registers users and routes registration events using **two RabbitMQ exchange strategies**:
+
+1. A **topic exchange** sends the regular registration event to the email service.
+2. A **headers exchange** sends a header-routed registration event to a separate audit service.
+
+The publisher and both consumers are independent Spring Boot applications. RabbitMQ is the broker between them; Mailpit captures local email so no real email is sent.
+
+## Applications
+
+| Application | Responsibility |
+|---|---|
+| `spring-rabbitmq-registration-mail` | REST API, validation, event creation, publishing |
+| `email-consumer-service` | Owns the email queue and sends welcome email from topic-routed events |
+| `registration-audit-service` | Owns an audit queue and consumes header-routed events |
+
+## Architecture
+
+```text
+                                      RabbitMQ
+                               ┌────────────────────┐
+                               │                    │
+POST /api/registrations        │ Topic exchange     │
+       │                       │ user.events        │
+       v                       └─────────┬──────────┘
+Registration publisher ── user.registered ──> Email queue
+                                                     │
+                                           email-consumer-service
+                                                     │
+                                                     v
+                                                 Mailpit SMTP
+
+POST /api/registrations/headers
+       │
+       v
+Registration publisher ── eventType + schemaVersion ──> Headers exchange
+                                                         user.events.headers
+                                                               │ x-match=all
+                                                               v
+                                                 Audit queue
+                                                 registration-audit-service
+```
+
+The publisher does not call either consumer directly. The two endpoints publish the same event shape to different exchanges; RabbitMQ routes each message using that exchange's binding rules.
+
+## Project layout
+
+```text
+rabbit-mq-demo/
+├── README.md
+├── spring-rabbitmq-registration-mail/   # Publisher REST API
+│   ├── docker-compose.yml               # Local RabbitMQ and Mailpit
+│   └── src/main/java/...
+├── email-consumer-service/              # Topic exchange consumer + email queue
+│   └── src/main/java/...
+└── registration-audit-service/          # Headers exchange consumer + audit queue
+    └── src/main/java/...
+```
+
+## Event contract
+
+Both consumer services have their own Java `UserRegisteredEvent` record. The JSON fields are:
+
+```json
+{
+  "eventId": "c1b2c3d4-1234-4567-8901-123456789abc",
+  "name": "Asha Sharma",
+  "email": "asha@example.com",
+  "registeredAt": "2026-12-25T10:30:00Z"
+}
+```
+
+All three applications map the JSON type alias `user.registered.v1`; they do not depend on a shared Java class. The headers exchange endpoint additionally sets these AMQP message headers:
+
+| Header | Value | Used for |
+|---|---|---|
+| `eventType` | `user.registered` | Event category / routing |
+| `schemaVersion` | `1` | Contract version |
+
+These are application routing headers. The JSON converter's `__TypeId__` header is separate and is used to deserialize the JSON record.
+
+## Flow 1: Topic exchange → welcome email
+
+`POST /api/registrations` validates `name` and `email`, creates a UUID and timestamp, then publishes to:
+
+- Exchange: `user.events` (`TopicExchange`, durable)
+- Routing key: `user.registered`
+- Queue: `user.registration.email` (owned by the email consumer)
+
+The email consumer handles the event with `WelcomeEmailListener` and sends it through SMTP. Successful sends are logged by registration ID. This request returns HTTP `202 Accepted` without waiting for the email.
+
+## Flow 2: Headers exchange → audit consumer
+
+`POST /api/registrations/headers` validates the same request and calls `RegistrationPublisher.registerWithHeaders()`. It publishes the event to:
+
+- Exchange: `user.events.headers` (`HeadersExchange`, durable)
+- Routing key: empty (headers exchanges do not use routing keys)
+- Message headers: `eventType=user.registered`, `schemaVersion=1`
+- Queue: `user.registration.headers.audit` (owned by the audit consumer)
+
+The queue binding uses `x-match=all`; **both** headers must match before RabbitMQ routes the message to the audit queue. `RegistrationAuditListener` consumes the event and writes an INFO log containing its event ID.
+
+The two consumers get independent messages because they use separate exchanges and queues. If another subscriber is added to either exchange, give it its own queue and binding.
+
+## RabbitMQ topology and ownership
+
+| Resource | Owner | Purpose |
+|---|---|---|
+| `user.events` topic exchange | Shared event contract / publisher declaration | Routes the normal registration event by routing key |
+| `user.events.headers` headers exchange | Shared event contract / publisher and audit declaration | Routes the header-strategy event by message headers |
+| `user.registration.email` queue, email DLX/DLQ | Email consumer | Buffers email work and isolates repeated failures |
+| `user.registration.headers.audit` queue, audit DLX/DLQ | Audit consumer | Buffers audit work and isolates repeated failures |
+
+Both publisher and relevant consumer declare their shared exchange with identical type and durability settings. RabbitMQ does not allow an existing exchange to be changed from one type to another. The topic and headers strategies therefore use **different exchange names**.
+
+## Run locally
+
+Requires Java 21+ and Docker Compose. Start each application in its own terminal, from the repository root.
+
+### 1. Start RabbitMQ and Mailpit
+
+```bash
+cd spring-rabbitmq-registration-mail
+docker compose up -d
+```
+
+Wait until RabbitMQ is healthy.
+
+### 2. Start both consumers
+
+Start the email consumer:
+
+```bash
+cd email-consumer-service
+./mvnw spring-boot:run
+```
+
+In another terminal, start the headers/audit consumer:
+
+```bash
+cd registration-audit-service
+./mvnw spring-boot:run
+```
+
+### 3. Start the publisher
+
+```bash
+cd spring-rabbitmq-registration-mail
+./mvnw spring-boot:run
+```
+
+Start consumers before publishing so their queues and bindings already exist.
+
+### 4. Try both publishing strategies
+
+**Topic route — welcome email:**
+
+```bash
+curl -i http://localhost:8080/api/registrations \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Asha Sharma","email":"asha@example.com"}'
+```
+
+Expected: HTTP `202 Accepted`; view the captured email at **http://localhost:8025**.
+
+**Headers route — audit event:**
+
+```bash
+curl -i http://localhost:8080/api/registrations/headers \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Ravi Kumar","email":"ravi@example.com"}'
+```
+
+Expected: HTTP `202 Accepted`; the audit consumer logs `Header-routed registration received` with the event ID. Invalid names/emails return HTTP 400 and are not published.
+
+### Local endpoints
+
+- RabbitMQ Management UI: **http://localhost:15672** (`guest` / `guest`)
+- RabbitMQ AMQP: `localhost:5672`
+- Mailpit SMTP: `localhost:1025`
+- Mailpit inbox UI: **http://localhost:8025**
+
+## Scale consumer instances
+
+Replicas within one consumer service share that service's stable queue; they compete for work. Do not create a new queue per replica.
+
+For example, run another audit consumer in a separate terminal:
+
+```bash
+cd registration-audit-service
+AUDIT_CONSUMER_CONCURRENCY=1 \
+AUDIT_CONSUMER_MAX_CONCURRENCY=1 \
+./mvnw spring-boot:run
+```
+
+Repeat the same command in another terminal. Both instances consume `user.registration.headers.audit`. Similarly, multiple email-service instances share `user.registration.email`.
+
+The audit service accepts `AUDIT_CONSUMER_CONCURRENCY`, `AUDIT_CONSUMER_MAX_CONCURRENCY`, and `AUDIT_CONSUMER_PREFETCH`. The email service has equivalent `EMAIL_CONSUMER_*` variables. More consumers do not bypass downstream SMTP or storage limits.
+
+## Retry and dead-letter behavior
+
+Both consumers retry failed listener operations up to three total attempts. After retries are exhausted, the rejected message is not requeued forever:
+
+- Email: `user.events.dlx` → `user.registration.email.dlq`
+- Header audit: `user.events.headers.dlx` → `user.registration.headers.audit.dlq`
+
+Inspect the matching DLQ in RabbitMQ Management if a message repeatedly fails.
+
+## Configuration
+
+RabbitMQ defaults to local development values. The email service also uses the local Mailpit SMTP sink.
+
+| Variable | Local default | Used by |
+|---|---|---|
+| `RABBITMQ_HOST` / `RABBITMQ_PORT` | `localhost` / `5672` | All three apps |
+| `RABBITMQ_USERNAME` / `RABBITMQ_PASSWORD` | `guest` / `guest` | All three apps; local only |
+| `MAIL_HOST` / `MAIL_PORT` | `localhost` / `1025` | Email consumer |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` | empty | Email consumer |
+| `MAIL_FROM` | `no-reply@example.test` | Email consumer |
+| `MAIL_SMTP_AUTH` / `MAIL_SMTP_STARTTLS` | `false` / `false` | Email consumer |
+
+Set production credentials through a secret manager; do not commit them.
+
+## Tests
+
+Run each app's tests:
+
+```bash
+cd spring-rabbitmq-registration-mail
+./mvnw clean test
+
+cd ../email-consumer-service
+./mvnw clean test
+
+cd ../registration-audit-service
+./mvnw clean test
+```
+
+The publisher tests cover topic and headers publishing; the audit service test verifies that its binding requires both header values.
+
+## Demo limitations and production notes
+
+- HTTP `202 Accepted` means the request was accepted for asynchronous processing, not that a downstream consumer completed its work.
+- The sample does not persist users in a database.
+- Publisher confirms/returns are enabled but the publisher does not yet wait for or inspect those results. Production code should handle nacks and unroutable returns; use a transactional outbox when publishing alongside database writes.
+- RabbitMQ can redeliver if a consumer fails before acknowledgement. SMTP may accept an email just before a crash, so duplicate email is possible; use idempotency for important workflows.
+- The publisher and consumers declare shared exchanges. Keep their exchange type, name, and durability identical; mismatches cause RabbitMQ declaration failures.
+- Use TLS, restricted broker users/vhosts, monitoring, and managed secrets outside local development.
