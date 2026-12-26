@@ -61,6 +61,21 @@ public class RegistrationPublisher {
 		return event.eventId();
 	}
 
+	public UUID registerWithDirectExchange(DirectRegistrationRequest request) {
+		UserRegisteredEvent event = createEvent(request.name(), request.email(), request.phoneNumber());
+		String routingKey = switch (request.channel()) {
+			case EMAIL -> RabbitTopology.REGISTRATION_DIRECT_EMAIL_ROUTING_KEY;
+			case SMS -> RabbitTopology.REGISTRATION_DIRECT_SMS_ROUTING_KEY;
+		};
+		rabbitTemplate.convertAndSend(
+				RabbitTopology.USER_REGISTRATION_DIRECT_EXCHANGE,
+				routingKey,
+				event,
+				persistentMessage(event.eventId()));
+
+		return event.eventId();
+	}
+
 	private UserRegisteredEvent createEvent(String name, String email, String phoneNumber) {
 		return new UserRegisteredEvent(
 				UUID.randomUUID(),

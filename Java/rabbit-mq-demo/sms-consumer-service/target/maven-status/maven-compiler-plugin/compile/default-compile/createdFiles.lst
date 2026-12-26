@@ -1,0 +1,5 @@
+com/example/smsconsumer/messaging/UserRegisteredEvent.class
+com/example/smsconsumer/SmsConsumerServiceApplication.class
+com/example/smsconsumer/messaging/SmsRabbitTopology.class
+com/example/smsconsumer/messaging/RegistrationSmsListener.class
+com/example/smsconsumer/messaging/RabbitMessageConfiguration.class

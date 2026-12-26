@@ -47,4 +47,14 @@ public class RegistrationController {
 				"ACCEPTED",
 				"Registration event accepted using the fanout exchange."));
 	}
+
+	@PostMapping("/direct")
+	public ResponseEntity<RegistrationResponse> registerWithDirectExchange(
+			@Valid @RequestBody DirectRegistrationRequest request) {
+		UUID registrationId = registrationPublisher.registerWithDirectExchange(request);
+		return ResponseEntity.accepted().body(new RegistrationResponse(
+				registrationId,
+				"ACCEPTED",
+				"Registration event accepted using the direct exchange."));
+	}
 }

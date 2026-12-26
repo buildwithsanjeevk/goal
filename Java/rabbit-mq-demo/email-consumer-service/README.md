@@ -28,6 +28,7 @@ Send a registration to `http://localhost:8080/api/registrations`; the email appe
 ## Ownership and scaling
 
 - `EmailRabbitTopology` declares the shared `user.events` topic exchange and `user.registration.fanout` fanout exchange with the same durable settings as the publisher, plus this service's durable `user.registration.email` queue and bindings to both exchanges.
+- It also binds the queue to `user.registration.direct` with the exact key `registration.email`; a direct request targeting SMS does not reach this queue.
 - A normal registration arrives from `user.events`; a fanout registration arrives from `user.registration.fanout`. Each publisher endpoint sends to only one exchange, so this queue gets one copy per registration request.
 - Fanout events may include `phoneNumber`; the email listener ignores it.
 - It also declares the email-specific DLX and DLQ. After three listener attempts, a rejected message is routed to `user.registration.email.dlq`.

@@ -1,6 +1,6 @@
 # Registration publisher — Spring Boot + RabbitMQ
 
-Spring Boot **4.2.1** / Java 21 publisher application. It validates registrations and publishes `UserRegisteredEvent` messages using topic, headers, or fanout exchanges. The [`email-consumer-service`](../email-consumer-service/README.md) handles email events; [`registration-audit-service`](../registration-audit-service/README.md) consumes audit events; [`sms-consumer-service`](../sms-consumer-service/README.md) simulates SMS delivery for fanout events.
+Spring Boot **4.2.1** / Java 21 publisher application. It validates registrations and publishes `UserRegisteredEvent` messages using topic, headers, fanout, or direct exchanges. The [`email-consumer-service`](../email-consumer-service/README.md) handles email events; [`registration-audit-service`](../registration-audit-service/README.md) consumes audit events; [`sms-consumer-service`](../sms-consumer-service/README.md) simulates SMS delivery.
 
 ## Architecture
 
@@ -20,9 +20,14 @@ POST /api/registrations/fanout
   -> user.registration.email queue
   -> user.registration.sms queue
   -> user.registration.fanout.audit queue
+
+POST /api/registrations/direct
+  -> user.registration.direct (direct exchange)
+  -> channel=EMAIL: registration.email -> user.registration.email
+  -> channel=SMS:   registration.sms   -> user.registration.sms
 ```
 
-The publisher does not own consumer queues. Each consumer service owns its queue, binding, retry policy, and dead-letter queue. The publisher declares all three exchanges; their consumer services declare the same exchange types/settings.
+The publisher does not own consumer queues. Each consumer service owns its queue, binding, retry policy, and dead-letter queue. The publisher declares all four exchanges; their consumer services declare the same exchange types/settings.
 
 ## Run locally
 
@@ -95,6 +100,16 @@ curl -i http://localhost:8080/api/registrations/fanout \
 
 The fanout endpoint requires an E.164 phone number. It produces one copy per bound queue: the email consumer sends through Mailpit, the audit consumer logs the event ID, and the SMS consumer logs a simulated delivery (no real SMS is sent).
 
+To route a registration to one destination with a direct exchange:
+
+```bash
+curl -i http://localhost:8080/api/registrations/direct \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Maya Singh","email":"maya@example.com","channel":"EMAIL"}'
+```
+
+Set `"channel":"SMS"` and include `"phoneNumber":"+14155552671"` to route only to the SMS queue. The publisher maps the enum to a fixed routing key (`registration.email` or `registration.sms`); it does not accept a caller-provided routing key.
+
 ## RabbitMQ pattern
 
 `user.events` is a topic exchange and `user.registered` is the event routing key. Each independent subscriber needs its own queue and binding. For example, email and analytics each receive a copy in separate queues. Multiple email-service replicas consume the **same** `user.registration.email` queue as competing consumers; they share work rather than each receiving a copy.
@@ -102,6 +117,8 @@ The fanout endpoint requires an E.164 phone number. It produces one copy per bou
 `user.events.headers` is a headers exchange. The publisher sends `eventType` and `schemaVersion` message headers. `registration-audit-service` binds its queue with `x-match=all`, so both values must match. A headers exchange does not route by routing key.
 
 `user.registration.fanout` is a dedicated fanout exchange for the registration broadcast. It ignores routing keys and copies each message to every bound queue: email, SMS, and a separate fanout-audit queue. Fanout subscribers have independent queues; replicas within one subscriber service share that service's queue.
+
+`user.registration.direct` is a direct exchange. It matches `registration.email` or `registration.sms` exactly and delivers to only the corresponding bound queue. Direct EMAIL does not also trigger SMS; use the fanout endpoint when all subscribers should receive a copy.
 
 Each consumer owns its durable queue, binding, DLX, and DLQ. The publisher declares exchanges and sends events; it does not declare consumer queues.
 

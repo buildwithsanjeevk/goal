@@ -1,10 +1,11 @@
 # RabbitMQ Event Routing Demo
 
-A Java 21 / Spring Boot 4.2.1 demo that registers users and routes registration events using **three RabbitMQ exchange strategies**:
+A Java 21 / Spring Boot 4.2.1 demo that registers users and routes registration events using **four RabbitMQ exchange strategies**:
 
 1. A **topic exchange** sends the regular registration event to the email service.
 2. A **headers exchange** sends a header-routed registration event to a separate audit service.
 3. A **fanout exchange** broadcasts a registration event to email, SMS, and audit queues.
+4. A **direct exchange** routes to one exact destination key: email or SMS.
 
 The publisher and consumers are independent Spring Boot applications. RabbitMQ is the broker between them; Mailpit captures local email so no real email is sent. The SMS consumer simulates delivery in its logs; no SMS provider is configured.
 
@@ -13,9 +14,9 @@ The publisher and consumers are independent Spring Boot applications. RabbitMQ i
 | Application | Responsibility |
 |---|---|
 | `spring-rabbitmq-registration-mail` | REST API, validation, event creation, publishing |
-| `email-consumer-service` | Owns the email queue and sends welcome emails from topic- and fanout-routed events |
+| `email-consumer-service` | Owns the email queue and sends welcome emails from topic-, fanout-, and direct-routed events |
 | `registration-audit-service` | Owns separate queues for header-routed and fanout-routed audit events |
-| `sms-consumer-service` | Owns the SMS queue and simulates delivery for fanout-routed events |
+| `sms-consumer-service` | Owns the SMS queue and simulates delivery for fanout- and direct-routed events |
 
 ## Architecture
 
@@ -50,9 +51,16 @@ Registration publisher ──> Fanout exchange: user.registration.fanout
                               ├──> user.registration.email ──> email-consumer-service
                               ├──> user.registration.sms ────> sms-consumer-service
                               └──> user.registration.fanout.audit ──> registration-audit-service
+
+POST /api/registrations/direct
+       │ channel=EMAIL or SMS
+       v
+Registration publisher ──> Direct exchange: user.registration.direct
+                              ├─ registration.email ──> user.registration.email
+                              └─ registration.sms ────> user.registration.sms
 ```
 
-The publisher does not call consumers directly. Each endpoint publishes one event to one exchange. A fanout exchange ignores routing keys and sends a copy to every bound queue; separate queues let the email, SMS, and audit consumers process independently.
+The publisher does not call consumers directly. Each endpoint publishes one event to one exchange. A fanout exchange ignores routing keys and sends a copy to every bound queue. A direct exchange matches the routing key exactly and sends the event only to the selected destination queue.
 
 ## Project layout
 
@@ -72,7 +80,7 @@ rabbit-mq-demo/
 
 ## Event contract
 
-Each service has its own Java `UserRegisteredEvent` record. `phoneNumber` is optional for the existing topic/headers endpoints and required by the fanout endpoint. The JSON shape is:
+Each service has its own Java `UserRegisteredEvent` record. `phoneNumber` is optional for topic/headers and direct EMAIL requests, and required for fanout and direct SMS requests. The JSON shape is:
 
 ```json
 {
@@ -126,6 +134,17 @@ The header route remains independent from the other exchange strategies.
 
 Each queue receives its own copy. The email queue is also bound to the topic exchange, while the fanout audit and SMS queues are dedicated to this path. The SMS listener logs a simulated delivery; replace that stub with a real provider integration when ready.
 
+## Flow 4: Direct exchange → selected notification queue
+
+`POST /api/registrations/direct` accepts a `channel` of `EMAIL` or `SMS` and publishes to the durable `user.registration.direct` direct exchange:
+
+| Channel | Exact routing key | Queue |
+|---|---|---|
+| `EMAIL` | `registration.email` | `user.registration.email` |
+| `SMS` | `registration.sms` | `user.registration.sms` |
+
+The publisher maps the enum to a fixed routing key; callers cannot supply arbitrary routing keys. The SMS channel requires an E.164 `phoneNumber`. Unlike fanout, only the queue bound to the matching key receives this message.
+
 ## RabbitMQ topology and ownership
 
 | Resource | Owner | Purpose |
@@ -133,10 +152,11 @@ Each queue receives its own copy. The email queue is also bound to the topic exc
 | `user.events` topic exchange | Shared event contract / publisher declaration | Routes the normal registration event by routing key |
 | `user.events.headers` headers exchange | Shared event contract / publisher and audit declaration | Routes the header-strategy event by message headers |
 | `user.registration.fanout` fanout exchange | Shared event contract / all fanout subscribers | Broadcasts registration events to every bound queue |
-| `user.registration.email` queue, email DLX/DLQ | Email consumer | Receives topic and fanout events |
+| `user.registration.direct` direct exchange | Shared event contract / email and SMS consumers | Selects one queue using an exact routing key |
+| `user.registration.email` queue, email DLX/DLQ | Email consumer | Receives topic, fanout, and direct EMAIL events |
 | `user.registration.headers.audit` queue, header audit DLX/DLQ | Audit consumer | Buffers header-routed events |
 | `user.registration.fanout.audit` queue, fanout audit DLX/DLQ | Audit consumer | Buffers fanout-routed audit events |
-| `user.registration.sms` queue, SMS DLX/DLQ | SMS consumer | Buffers fanout-routed SMS work |
+| `user.registration.sms` queue, SMS DLX/DLQ | SMS consumer | Receives fanout and direct SMS events |
 
 The publisher and relevant consumers declare each shared exchange with identical type and durability settings. RabbitMQ does not allow an existing exchange to be changed from one type to another, so each routing strategy has its own exchange name.
 
@@ -243,6 +263,16 @@ curl -i http://localhost:8080/api/registrations/fanout \
 
 Expected: HTTP `202 Accepted`; Mailpit receives one welcome email, the SMS consumer logs a simulated delivery, and the audit consumer logs the event ID. The phone number must use E.164 format.
 
+**Direct route — select exactly one notification queue:**
+
+```bash
+curl -i http://localhost:8080/api/registrations/direct \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Maya Singh","email":"maya@example.com","channel":"EMAIL"}'
+```
+
+For SMS, send `"channel":"SMS"` and include `"phoneNumber":"+14155552671"`. `EMAIL` routes only to the email queue; `SMS` routes only to the SMS queue. An invalid channel or missing/invalid SMS phone number returns HTTP 400.
+
 ### Local endpoints
 
 - RabbitMQ Management UI: **http://localhost:15672** (`guest` / `guest`)
@@ -312,7 +342,7 @@ cd ../sms-consumer-service
 ./mvnw clean test
 ```
 
-The publisher tests cover topic, headers, and fanout publishing; consumer topology tests verify the fanout queue bindings.
+The publisher tests cover topic, headers, fanout, and direct routing; consumer topology tests verify the exact direct keys and fanout bindings.
 
 ## Demo limitations and production notes
 

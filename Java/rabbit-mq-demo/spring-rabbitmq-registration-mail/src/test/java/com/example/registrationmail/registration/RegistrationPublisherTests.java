@@ -2,6 +2,7 @@ package com.example.registrationmail.registration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -106,5 +107,41 @@ class RegistrationPublisherTests {
 				new Message(new byte[0], new MessageProperties()));
 		assertEquals(MessageDeliveryMode.PERSISTENT, message.getMessageProperties().getDeliveryMode());
 		assertEquals(registrationId.toString(), message.getMessageProperties().getMessageId());
+	}
+
+	@Test
+	void routesDirectEmailChannelToExactRoutingKey() {
+		RabbitTemplate rabbitTemplate = mock(RabbitTemplate.class);
+		RegistrationPublisher publisher = new RegistrationPublisher(rabbitTemplate);
+
+		publisher.registerWithDirectExchange(new DirectRegistrationRequest(
+				"Asha Sharma",
+				"asha@example.com",
+				DirectRegistrationChannel.EMAIL,
+				null));
+
+		verify(rabbitTemplate).convertAndSend(
+				eq(RabbitTopology.USER_REGISTRATION_DIRECT_EXCHANGE),
+				eq(RabbitTopology.REGISTRATION_DIRECT_EMAIL_ROUTING_KEY),
+				any(UserRegisteredEvent.class),
+				any(MessagePostProcessor.class));
+	}
+
+	@Test
+	void routesDirectSmsChannelToExactRoutingKey() {
+		RabbitTemplate rabbitTemplate = mock(RabbitTemplate.class);
+		RegistrationPublisher publisher = new RegistrationPublisher(rabbitTemplate);
+
+		publisher.registerWithDirectExchange(new DirectRegistrationRequest(
+				"Asha Sharma",
+				"asha@example.com",
+				DirectRegistrationChannel.SMS,
+				"+14155552671"));
+
+		verify(rabbitTemplate).convertAndSend(
+				eq(RabbitTopology.USER_REGISTRATION_DIRECT_EXCHANGE),
+				eq(RabbitTopology.REGISTRATION_DIRECT_SMS_ROUTING_KEY),
+				any(UserRegisteredEvent.class),
+				any(MessagePostProcessor.class));
 	}
 }
