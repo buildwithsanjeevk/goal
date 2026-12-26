@@ -1,6 +1,6 @@
 # Email consumer service
 
-Independent Spring Boot **4.2.1** / Java 21 application. It owns the welcome-email queue topology and consumes `UserRegisteredEvent` messages from RabbitMQ. It has no HTTP server; run as many instances as needed against the same queue.
+Independent Spring Boot **4.2.1** / Java 21 application. It owns the welcome-email queue topology and consumes `UserRegisteredEvent` messages from topic and fanout exchanges. It has no HTTP server; run as many instances as needed against the same queue.
 
 ## Start the demo
 
@@ -27,7 +27,9 @@ Send a registration to `http://localhost:8080/api/registrations`; the email appe
 
 ## Ownership and scaling
 
-- `EmailRabbitTopology` declares the shared `user.events` topic exchange with the same durable settings as the publisher, plus this service's durable `user.registration.email` queue and `user.registered` binding.
+- `EmailRabbitTopology` declares the shared `user.events` topic exchange and `user.registration.fanout` fanout exchange with the same durable settings as the publisher, plus this service's durable `user.registration.email` queue and bindings to both exchanges.
+- A normal registration arrives from `user.events`; a fanout registration arrives from `user.registration.fanout`. Each publisher endpoint sends to only one exchange, so this queue gets one copy per registration request.
+- Fanout events may include `phoneNumber`; the email listener ignores it.
 - It also declares the email-specific DLX and DLQ. After three listener attempts, a rejected message is routed to `user.registration.email.dlq`.
 - `WelcomeEmailListener` handles one event and sends the email with `JavaMailSender`. A success INFO log includes the event ID, not the recipient's address.
 - To add capacity, run additional instances of this same application. All instances consume the same stable queue, so RabbitMQ distributes work among them. Do not name a separate queue for each pod.

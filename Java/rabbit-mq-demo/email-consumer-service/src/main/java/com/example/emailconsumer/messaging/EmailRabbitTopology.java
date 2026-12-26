@@ -3,6 +3,7 @@ package com.example.emailconsumer.messaging;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.DirectExchange;
+import org.springframework.amqp.core.FanoutExchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
@@ -13,6 +14,7 @@ import org.springframework.context.annotation.Configuration;
 public class EmailRabbitTopology {
 
 	public static final String USER_EVENTS_EXCHANGE = "user.events";
+	public static final String USER_REGISTRATION_FANOUT_EXCHANGE = "user.registration.fanout";
 	public static final String REGISTRATION_EMAIL_ROUTING_KEY = "user.registered";
 	public static final String REGISTRATION_EMAIL_QUEUE = "user.registration.email";
 	public static final String DEAD_LETTER_EXCHANGE = "user.events.dlx";
@@ -22,6 +24,11 @@ public class EmailRabbitTopology {
 	@Bean
 	TopicExchange userEventsExchange() {
 		return new TopicExchange(USER_EVENTS_EXCHANGE, true, false);
+	}
+
+	@Bean
+	FanoutExchange userRegistrationFanoutExchange() {
+		return new FanoutExchange(USER_REGISTRATION_FANOUT_EXCHANGE, true, false);
 	}
 
 	@Bean
@@ -37,6 +44,13 @@ public class EmailRabbitTopology {
 		return BindingBuilder.bind(registrationEmailQueue)
 				.to(userEventsExchange)
 				.with(REGISTRATION_EMAIL_ROUTING_KEY);
+	}
+
+	@Bean
+	Binding registrationEmailFanoutBinding(
+			Queue registrationEmailQueue,
+			FanoutExchange userRegistrationFanoutExchange) {
+		return BindingBuilder.bind(registrationEmailQueue).to(userRegistrationFanoutExchange);
 	}
 
 	@Bean

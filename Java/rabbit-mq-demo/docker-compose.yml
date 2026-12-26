@@ -77,3 +77,20 @@ services:
       rabbitmq:
         condition: service_healthy
     restart: unless-stopped
+
+  sms-consumer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_DIR: sms-consumer-service
+    image: rabbit-mq-demo/sms-consumer:local
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: demo
+      RABBITMQ_PASSWORD: demo
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped

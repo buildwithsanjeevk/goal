@@ -20,7 +20,7 @@ public class RegistrationPublisher {
 	}
 
 	public UUID register(RegistrationRequest request) {
-		UserRegisteredEvent event = createEvent(request);
+		UserRegisteredEvent event = createEvent(request.name(), request.email(), null);
 		rabbitTemplate.convertAndSend(
 				RabbitTopology.USER_EVENTS_EXCHANGE,
 				RabbitTopology.REGISTRATION_EMAIL_ROUTING_KEY,
@@ -31,7 +31,7 @@ public class RegistrationPublisher {
 	}
 
 	public UUID registerWithHeaders(RegistrationRequest request) {
-		UserRegisteredEvent event = createEvent(request);
+		UserRegisteredEvent event = createEvent(request.name(), request.email(), null);
 		rabbitTemplate.convertAndSend(
 				RabbitTopology.USER_EVENTS_HEADERS_EXCHANGE,
 				"",
@@ -50,12 +50,24 @@ public class RegistrationPublisher {
 		return event.eventId();
 	}
 
-	private UserRegisteredEvent createEvent(RegistrationRequest request) {
+	public UUID registerWithFanout(FanoutRegistrationRequest request) {
+		UserRegisteredEvent event = createEvent(request.name(), request.email(), request.phoneNumber());
+		rabbitTemplate.convertAndSend(
+				RabbitTopology.USER_REGISTRATION_FANOUT_EXCHANGE,
+				"",
+				event,
+				persistentMessage(event.eventId()));
+
+		return event.eventId();
+	}
+
+	private UserRegisteredEvent createEvent(String name, String email, String phoneNumber) {
 		return new UserRegisteredEvent(
 				UUID.randomUUID(),
-				request.name().trim(),
-				request.email().trim(),
-				Instant.now());
+				name.trim(),
+				email.trim(),
+				Instant.now(),
+				phoneNumber == null ? null : phoneNumber.trim());
 	}
 
 	private MessagePostProcessor persistentMessage(UUID eventId) {

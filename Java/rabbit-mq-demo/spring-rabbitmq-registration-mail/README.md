@@ -1,6 +1,6 @@
 # Registration publisher — Spring Boot + RabbitMQ
 
-Spring Boot **4.2.1** / Java 21 publisher application. It validates registrations and publishes `UserRegisteredEvent` messages using either a topic exchange or a headers exchange. The separate [`email-consumer-service`](../email-consumer-service/README.md) handles topic-routed welcome emails; [`registration-audit-service`](../registration-audit-service/README.md) consumes header-routed events.
+Spring Boot **4.2.1** / Java 21 publisher application. It validates registrations and publishes `UserRegisteredEvent` messages using topic, headers, or fanout exchanges. The [`email-consumer-service`](../email-consumer-service/README.md) handles email events; [`registration-audit-service`](../registration-audit-service/README.md) consumes audit events; [`sms-consumer-service`](../sms-consumer-service/README.md) simulates SMS delivery for fanout events.
 
 ## Architecture
 
@@ -14,9 +14,15 @@ POST /api/registrations/headers
   -> user.events.headers (headers exchange)
   -> eventType=user.registered, schemaVersion=1
   -> user.registration.headers.audit queue -> registration-audit-service
+
+POST /api/registrations/fanout
+  -> user.registration.fanout (fanout exchange)
+  -> user.registration.email queue
+  -> user.registration.sms queue
+  -> user.registration.fanout.audit queue
 ```
 
-The publisher does not own consumer queues. Each consumer service owns its queue, binding, retry policy, and dead-letter queue. The publisher declares both shared exchanges; their consumer services declare the same exchange types/settings.
+The publisher does not own consumer queues. Each consumer service owns its queue, binding, retry policy, and dead-letter queue. The publisher declares all three exchanges; their consumer services declare the same exchange types/settings.
 
 ## Run locally
 
@@ -43,7 +49,14 @@ cd registration-audit-service
 ./mvnw spring-boot:run
 ```
 
-**Terminal 4 — start the registration publisher:**
+**Terminal 4 — start the SMS consumer:**
+
+```bash
+cd sms-consumer-service
+./mvnw spring-boot:run
+```
+
+**Terminal 5 — start the registration publisher:**
 
 ```bash
 cd spring-rabbitmq-registration-mail
@@ -60,7 +73,7 @@ curl -i http://localhost:8080/api/registrations \
 
 Expected response: HTTP `202 Accepted`. The email is asynchronous; view it at **http://localhost:8025**. RabbitMQ management UI: **http://localhost:15672** (`guest` / `guest`).
 
-The publisher app validates `name` and `email`, then publishes an event with `eventId`, `name`, `email`, and `registeredAt`. All three apps map the event type using the stable alias `user.registered.v1`, so each consumer can use its own Java record instead of importing the publisher's Java class.
+The publisher validates `name` and `email`, then publishes an event with `eventId`, `name`, `email`, and `registeredAt`. Fanout registration additionally requires `phoneNumber` in E.164 format. All applications map the event type using the stable alias `user.registered.v1`, so each consumer can use its own Java record instead of importing the publisher's Java class.
 
 To publish to the headers exchange instead:
 
@@ -72,11 +85,23 @@ curl -i http://localhost:8080/api/registrations/headers \
 
 The audit service logs the received event ID. This endpoint sets AMQP headers `eventType=user.registered` and `schemaVersion=1`; its routing key is empty because a headers exchange ignores routing keys.
 
+To broadcast to all fanout subscribers:
+
+```bash
+curl -i http://localhost:8080/api/registrations/fanout \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Maya Singh","email":"maya@example.com","phoneNumber":"+14155552671"}'
+```
+
+The fanout endpoint requires an E.164 phone number. It produces one copy per bound queue: the email consumer sends through Mailpit, the audit consumer logs the event ID, and the SMS consumer logs a simulated delivery (no real SMS is sent).
+
 ## RabbitMQ pattern
 
 `user.events` is a topic exchange and `user.registered` is the event routing key. Each independent subscriber needs its own queue and binding. For example, email and analytics each receive a copy in separate queues. Multiple email-service replicas consume the **same** `user.registration.email` queue as competing consumers; they share work rather than each receiving a copy.
 
 `user.events.headers` is a headers exchange. The publisher sends `eventType` and `schemaVersion` message headers. `registration-audit-service` binds its queue with `x-match=all`, so both values must match. A headers exchange does not route by routing key.
+
+`user.registration.fanout` is a dedicated fanout exchange for the registration broadcast. It ignores routing keys and copies each message to every bound queue: email, SMS, and a separate fanout-audit queue. Fanout subscribers have independent queues; replicas within one subscriber service share that service's queue.
 
 Each consumer owns its durable queue, binding, DLX, and DLQ. The publisher declares exchanges and sends events; it does not declare consumer queues.
 

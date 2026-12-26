@@ -37,4 +37,14 @@ public class RegistrationController {
 				"ACCEPTED",
 				"Registration event accepted using the header exchange."));
 	}
+
+	@PostMapping("/fanout")
+	public ResponseEntity<RegistrationResponse> registerWithFanoutExchange(
+			@Valid @RequestBody FanoutRegistrationRequest request) {
+		UUID registrationId = registrationPublisher.registerWithFanout(request);
+		return ResponseEntity.accepted().body(new RegistrationResponse(
+				registrationId,
+				"ACCEPTED",
+				"Registration event accepted using the fanout exchange."));
+	}
 }

@@ -77,4 +77,34 @@ class RegistrationPublisherTests {
 				RabbitTopology.USER_REGISTERED_SCHEMA_VERSION,
 				message.getMessageProperties().getHeaders().get(RabbitTopology.SCHEMA_VERSION_HEADER));
 	}
+
+	@Test
+	void publishesFanoutRegistrationWithPhoneAsPersistentMessage() {
+		RabbitTemplate rabbitTemplate = mock(RabbitTemplate.class);
+		RegistrationPublisher publisher = new RegistrationPublisher(rabbitTemplate);
+
+		var registrationId = publisher.registerWithFanout(new FanoutRegistrationRequest(
+				" Asha Sharma ",
+				" asha@example.com ",
+				" +14155552671 "));
+
+		ArgumentCaptor<UserRegisteredEvent> eventCaptor = ArgumentCaptor.forClass(UserRegisteredEvent.class);
+		ArgumentCaptor<MessagePostProcessor> postProcessorCaptor = ArgumentCaptor.forClass(MessagePostProcessor.class);
+		verify(rabbitTemplate).convertAndSend(
+				eq(RabbitTopology.USER_REGISTRATION_FANOUT_EXCHANGE),
+				eq(""),
+				eventCaptor.capture(),
+				postProcessorCaptor.capture());
+
+		UserRegisteredEvent event = eventCaptor.getValue();
+		assertEquals(registrationId, event.eventId());
+		assertEquals("Asha Sharma", event.name());
+		assertEquals("asha@example.com", event.email());
+		assertEquals("+14155552671", event.phoneNumber());
+
+		Message message = postProcessorCaptor.getValue().postProcessMessage(
+				new Message(new byte[0], new MessageProperties()));
+		assertEquals(MessageDeliveryMode.PERSISTENT, message.getMessageProperties().getDeliveryMode());
+		assertEquals(registrationId.toString(), message.getMessageProperties().getMessageId());
+	}
 }

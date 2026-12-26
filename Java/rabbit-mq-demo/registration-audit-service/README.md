@@ -1,6 +1,6 @@
 # Registration audit consumer
 
-Spring Boot **4.2.1** / Java 21 consumer for the registration demo's headers-exchange flow. It runs independently from the publisher and email consumer and owns its audit queue, binding, retry policy, and dead-letter queue.
+Spring Boot **4.2.1** / Java 21 consumer for the registration demo's headers-exchange and fanout flows. It runs independently from the publisher and other consumers and owns separate audit queues, bindings, retry policies, and dead-letter queues.
 
 ## Message route
 
@@ -16,6 +16,10 @@ POST /api/registrations/headers
 The headers exchange ignores the routing key. Its queue binding uses `x-match=all`, so RabbitMQ delivers a message only when **both** `eventType=user.registered` and `schemaVersion=1` match. The listener logs the event ID. The JSON type alias `user.registered.v1` is used for deserialization and is separate from the routing headers.
 
 The service has its own `UserRegisteredEvent` record; it does not depend on the publisher's Java classes. Keep the event JSON fields and type alias compatible when changing the publisher contract.
+
+## Fanout audit route
+
+The service also binds a separate durable queue, `user.registration.fanout.audit`, to the `user.registration.fanout` fanout exchange. `POST /api/registrations/fanout` sends a copy to this queue along with the email and SMS queues. `FanoutRegistrationAuditListener` logs the event ID. This queue has its own DLX/DLQ (`user.registration.fanout.audit.dlx` / `user.registration.fanout.audit.dlq`); it is deliberately separate from the header-routed audit queue.
 
 ## Run locally
 
