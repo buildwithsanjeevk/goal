@@ -31,6 +31,10 @@ services:
       RABBITMQ_PORT: 5672
       RABBITMQ_USERNAME: demo
       RABBITMQ_PASSWORD: demo
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET:-sanjeevscet3894839}
+      AWS_REGION: ${AWS_REGION:-ap-southeast-2}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-AKIARGJJ5K4XPM6DBTPZ}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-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}
     ports:
       - "${PUBLISHER_HTTP_PORT:-8080}:8080"
     depends_on:

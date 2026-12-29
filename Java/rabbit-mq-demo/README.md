@@ -299,12 +299,14 @@ The audit service accepts `AUDIT_CONSUMER_CONCURRENCY`, `AUDIT_CONSUMER_MAX_CONC
 
 ## Retry and dead-letter behavior
 
-All consumers retry failed listener operations up to three total attempts. After retries are exhausted, the rejected message is not requeued forever:
+Email and audit consumers retry failed listener operations up to three total attempts. The SMS consumer has one total attempt. After the configured attempts are exhausted, rejected messages are not requeued forever:
 
 - Email: `user.events.dlx` → `user.registration.email.dlq`
 - Header audit: `user.events.headers.dlx` → `user.registration.headers.audit.dlq`
 - Fanout audit: `user.registration.fanout.audit.dlx` → `user.registration.fanout.audit.dlq`
 - SMS: `user.registration.sms.dlx` → `user.registration.sms.dlq`
+
+For the SMS demo, an odd UTC second in the event's `registeredAt` timestamp deliberately fails on its first attempt; an even second logs a simulated delivery. A recovery job runs every two minutes, processes up to 10 messages from the SMS DLQ, and skips only this deliberate failure check during replay. The same behavior applies to direct SMS and fanout SMS messages.
 
 Inspect the matching DLQ in RabbitMQ Management if a message repeatedly fails.
 
@@ -321,6 +323,8 @@ RabbitMQ defaults to local development values. The email service also uses the l
 | `MAIL_FROM` | `no-reply@example.test` | Email consumer |
 | `MAIL_SMTP_AUTH` / `MAIL_SMTP_STARTTLS` | `false` / `false` | Email consumer |
 | `SMS_CONSUMER_CONCURRENCY` / `SMS_CONSUMER_MAX_CONCURRENCY` | `1` / `4` | SMS consumer |
+| `AWS_S3_BUCKET` / `AWS_REGION` | unset / `us-east-1` | S3 uploads from the registration publisher |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | unset | Local Compose credentials for S3 uploads |
 
 Set production credentials through a secret manager; do not commit them.
 

@@ -110,6 +110,29 @@ curl -i http://localhost:8080/api/registrations/direct \
 
 Set `"channel":"SMS"` and include `"phoneNumber":"+14155552671"` to route only to the SMS queue. The publisher maps the enum to a fixed routing key (`registration.email` or `registration.sms`); it does not accept a caller-provided routing key.
 
+## Upload a file to S3
+
+The publisher exposes `POST /api/files` as a multipart upload endpoint. Configure `AWS_S3_BUCKET` and `AWS_REGION`; the AWS SDK uses its default credential provider chain (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` for local Compose use, or an IAM role in AWS). Credentials are not stored in the repository. Without a bucket configured, the endpoint responds with `503 Service Unavailable`.
+
+For the full Docker Compose stack, export the bucket, region, and local development credentials before starting the publisher:
+
+```bash
+export AWS_S3_BUCKET=your-bucket-name
+export AWS_REGION=your-bucket-region
+export AWS_ACCESS_KEY_ID=your-access-key
+export AWS_SECRET_ACCESS_KEY=your-secret-key
+docker compose up --build -d registration-publisher
+```
+
+Upload a file using the multipart field name `file`:
+
+```bash
+curl -i http://localhost:8080/api/files \
+  -F 'file=@./example.pdf'
+```
+
+The endpoint returns the private S3 bucket and generated object key, along with content type and size. It does not make the object public. Uploads are limited to 10 MB by default.
+
 ## RabbitMQ pattern
 
 `user.events` is a topic exchange and `user.registered` is the event routing key. Each independent subscriber needs its own queue and binding. For example, email and analytics each receive a copy in separate queues. Multiple email-service replicas consume the **same** `user.registration.email` queue as competing consumers; they share work rather than each receiving a copy.

@@ -11,7 +11,7 @@ POST /api/registrations/fanout
   -> RegistrationSmsListener
 ```
 
-The fanout exchange ignores routing keys and copies each message to every bound queue. The SMS service owns the durable `user.registration.sms` queue and its binding, retry policy, and dead-letter queue. It validates that the event has a phone number before logging a simulated delivery. Phone numbers are required in E.164 format on the publisher endpoint.
+The fanout exchange ignores routing keys and copies each message to every bound queue. The SMS service owns the durable `user.registration.sms` queue and its binding, retry policy, and dead-letter queue. It validates that the event has a phone number before logging a simulated delivery. For this demo, an odd UTC second in the event's `registeredAt` timestamp deliberately fails on the original delivery; an even second logs a simulated delivery. A scheduled recovery job replays DLQ messages every two minutes and skips only this deliberate failure check. Phone numbers are required in E.164 format on the publisher endpoint.
 
 The queue is also bound to `user.registration.direct` with the exact routing key `registration.sms`. A direct `EMAIL` request does not reach this queue; `POST /api/registrations/direct` routes here only when `channel` is `SMS`.
 
@@ -52,7 +52,7 @@ Multiple SMS consumer instances share `user.registration.sms` as competing consu
 
 ## Retry and dead letters
 
-Listener failures are retried up to three total attempts. After retries are exhausted, the rejected message is sent to `user.registration.sms.dlq` through `user.registration.sms.dlx`.
+SMS listener failures have one total attempt (no retries). An event with an odd `registeredAt` second is rejected immediately and sent to `user.registration.sms.dlq` through `user.registration.sms.dlx`. Every two minutes, the recovery job processes up to 10 messages from that DLQ, acknowledges successful replays, and leaves failed replays in the DLQ for the next run. Recovery uses manual acknowledgements so a message is removed only after successful processing.
 
 ## Test
 
