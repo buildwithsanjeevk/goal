@@ -131,7 +131,24 @@ curl -i http://localhost:8080/api/files \
   -F 'file=@./example.pdf'
 ```
 
-The endpoint returns the private S3 bucket and generated object key, along with content type and size. It does not make the object public. Uploads are limited to 10 MB by default.
+The response includes the generated object key and direct S3 URL, along with content type and size. For the URL to be readable by anyone, allow public `s3:GetObject` only for this upload prefix and configure S3 Block Public Access to permit that bucket policy. This makes every object under `uploads/` publicly readable; it does not allow listing the bucket. Uploads are limited to 10 MB by default. Do not upload sensitive files.
+
+For this bucket, the read-only public bucket policy is:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Sid": "PublicReadUploadedFiles",
+    "Effect": "Allow",
+    "Principal": "*",
+    "Action": "s3:GetObject",
+    "Resource": "arn:aws:s3:::sanjeevscet3894839/uploads/*"
+  }]
+}
+```
+
+Keep the IAM user's `s3:PutObject` permission separate; the bucket policy above grants public reads only.
 
 ## RabbitMQ pattern
 

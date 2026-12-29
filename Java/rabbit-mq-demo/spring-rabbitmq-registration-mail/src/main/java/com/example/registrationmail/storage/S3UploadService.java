@@ -12,6 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.GetUrlRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 @Service
@@ -52,7 +53,10 @@ public class S3UploadService {
 			throw new IllegalStateException("Could not read uploaded file", exception);
 		}
 
-		return new S3UploadResponse(bucket, key, contentType, file.getSize());
+		String url = s3Client.utilities()
+				.getUrl(GetUrlRequest.builder().bucket(bucket).key(key).build())
+				.toExternalForm();
+		return new S3UploadResponse(bucket, key, url, contentType, file.getSize());
 	}
 
 	private String extension(String originalFilename) {

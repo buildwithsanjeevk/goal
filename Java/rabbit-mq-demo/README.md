@@ -327,6 +327,7 @@ RabbitMQ defaults to local development values. The email service also uses the l
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | unset | Local Compose credentials for S3 uploads |
 
 Set production credentials through a secret manager; do not commit them.
+S3 upload responses include a direct URL. Public reads require a bucket policy for `s3:GetObject` on `uploads/*`; only enable this for files intended to be public.
 
 ## Tests
 
