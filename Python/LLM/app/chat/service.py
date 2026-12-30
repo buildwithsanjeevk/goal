@@ -1,0 +1,17 @@
+from sqlalchemy.orm import Session
+from app.database.models import ChatSession
+
+def create_chat_session(
+        db: Session,
+        user_id: int,
+        title: str = "New Chat"
+):
+    new_session = ChatSession(
+        user_id=user_id,
+        title=title
+    )
+    db.add(new_session)
+    db.commit()
+    db.refresh(new_session)
+    
+    return new_session
