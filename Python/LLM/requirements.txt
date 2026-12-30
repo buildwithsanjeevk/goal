@@ -1,2 +1,9 @@
+
+fastapi
+uvicorn[standard]
+sqlalchemy
 groq
 python-dotenv
+PyJWT
+pwdlib[argon2]
+python-multipart
