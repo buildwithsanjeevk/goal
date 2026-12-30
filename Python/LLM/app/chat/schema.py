@@ -1,4 +1,5 @@
 from pydantic import BaseModel, Field
+from datetime import datetime
 
 class CreateSessionRequest(BaseModel):
     title: str = Field(
@@ -14,3 +15,16 @@ class SessionResponse(BaseModel):
 class SessionListResponse(BaseModel):
     id: int
     title: str
+
+
+class SendMessageRequest(BaseModel):
+    content: str = Field(
+        min_length=1,
+        max_length=1000,
+    )
+
+class MessageResponse(BaseModel):
+    id: int
+    role: str
+    content: str
+    timestamp: datetime

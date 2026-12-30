@@ -53,7 +53,7 @@ class ChatSession(Base):
 
     messages = relationship(
         "Message", 
-        back_populates="chat_session", 
+        back_populates="session",
         cascade="all, delete-orphan"
     )
 
