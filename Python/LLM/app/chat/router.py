@@ -233,7 +233,17 @@ def get_messages(
         session_id=session_id
     )
 
+    message_responses = [
+        MessageResponse(
+            id=message.id,
+            role=message.role,
+            content=message.content,
+            timestamp=message.created_at
+        )
+        for message in messages
+    ]
+
     return {
-        "messages": messages,
+        "messages": message_responses,
         "total": total
     }
