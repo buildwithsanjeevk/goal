@@ -15,3 +15,14 @@ def create_chat_session(
     db.refresh(new_session)
     
     return new_session
+
+def get_user_sessions(
+    db: Session, 
+    user_id: int
+):
+    return (
+        db.query(ChatSession)
+        .filter(ChatSession.user_id == user_id)
+        .order_by(ChatSession.id.desc())
+        .all() 
+    )

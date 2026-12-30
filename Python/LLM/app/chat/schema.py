@@ -10,3 +10,6 @@ class CreateSessionRequest(BaseModel):
 class SessionResponse(BaseModel):
     id: int
     title: str
+
+class SessionListResponse(BaseModel):
+    sessions: list[SessionResponse]

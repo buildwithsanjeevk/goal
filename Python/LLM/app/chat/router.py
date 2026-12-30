@@ -6,9 +6,10 @@ from app.core.security import get_current_user
 
 from app.chat.schema import (
     CreateSessionRequest,
+    SessionListResponse,
     SessionResponse,
 )
-from app.chat.service import create_chat_session
+from app.chat.service import create_chat_session, get_user_sessions
 
 router = APIRouter(
     prefix="/chat",
@@ -34,3 +35,18 @@ def create_session(
         id=session.id,
         title=session.title
     )
+
+@router.get(
+    "/sessions",
+    response_model=SessionListResponse,
+    status_code=status.HTTP_200_OK
+)
+def list_sessions(
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    sessions = get_user_sessions(
+        db=db,
+        user_id=current_user.id
+    )
+    return SessionListResponse(sessions=sessions)
