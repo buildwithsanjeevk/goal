@@ -23,11 +23,11 @@ class Chatbot:
         self.history.trim()
         
         try:
-            stream = self.client.chat(
+            stream = self.client.chat.completions.create(
                 model=self.model,
                 messages=self.history.get_messages(),
                 temperature=0.3,
-                max_tokens=512,
+                max_tokens=600,
                 stream=True
 
             )
