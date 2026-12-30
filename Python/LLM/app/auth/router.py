@@ -2,13 +2,44 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database.database import get_db
-from app.auth.schemas import RegisterRequest, RegisterResponse
-from app.auth.service import register_user
+from app.auth.schemas import (
+    RegisterRequest, 
+    RegisterResponse,
+    LoginRequest,
+    TokenResponse
+)
+from app.auth.service import register_user, authenticate_user
+from app.core.security import create_access_token
 
 router = APIRouter(
     prefix="/auth",
     tags=["Authentication"]
 )
+
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    status_code=status.HTTP_200_OK
+)
+def login(
+    request: LoginRequest,
+    db: Session =  Depends(get_db)
+):
+    user = authenticate_user(
+        db, 
+        request.email, 
+        request.password
+    )
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password"
+        )
+    access_token = create_access_token(user.id)
+    return TokenResponse(
+        access_token=access_token,
+        token_type="bearer"
+    )
 
 @router.post(
     "/register", 
@@ -39,4 +70,4 @@ def register(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
-)
+    )
