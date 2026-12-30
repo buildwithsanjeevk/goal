@@ -9,7 +9,7 @@ from app.auth.schemas import (
     TokenResponse
 )
 from app.auth.service import register_user, authenticate_user
-from app.core.security import create_access_token
+from app.core.security import create_access_token, get_current_user
 
 router = APIRouter(
     prefix="/auth",
@@ -70,4 +70,18 @@ def register(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
+    )
+
+@router.get(
+    "/me",
+    response_model=RegisterResponse,
+    status_code=status.HTTP_200_OK
+)
+def get_current_user_info(
+    current_user = Depends(get_current_user)
+):
+    return RegisterResponse(
+        id=current_user.id,
+        email=current_user.email,
+        message="Current user info retrieved successfully"
     )
