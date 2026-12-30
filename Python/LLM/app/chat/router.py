@@ -22,7 +22,8 @@ from app.chat.schema import (
     SessionResponse,
 
     SendMessageRequest,
-    MessageResponse
+    MessageResponse,
+    MessageListResponse
 )
 from app.chat.service import (
     create_chat_session, 
@@ -33,7 +34,8 @@ from app.chat.service import (
     save_message,
     get_session_messages,
     generate_ai_response,
-    build_llm_messages
+    build_llm_messages,
+    get_session_messages_count,
 )
 
 router = APIRouter(
@@ -183,11 +185,55 @@ def send_message(
             detail="AI provider returned an error"
         )
     # 6. save AI response
-    save_message(
+    assistant_message = save_message(
         db=db,
         session_id=session_id,
         role="assistant",
         content=ai_response
     )
 
-    return ai_response
+    return MessageResponse(
+        id=assistant_message.id,
+        role=assistant_message.role,
+        content=assistant_message.content,
+        timestamp=assistant_message.created_at
+    )
+
+@router.get(
+    "/sessions/{session_id}/messages",
+    response_model=MessageListResponse
+)
+def get_messages(
+    session_id: int,
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    # 1. Verify session ownership
+    session = get_session_by_id(
+        db=db,
+        session_id=session_id,
+        user_id=current_user.id
+    )
+
+    if session is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Chat session not found"
+        )
+
+    # 2. Get messages
+    messages = get_session_messages(
+        db=db,
+        session_id=session_id
+    )
+
+    # 3. Get total count
+    total = get_session_messages_count(
+        db=db,
+        session_id=session_id
+    )
+
+    return {
+        "messages": messages,
+        "total": total
+    }

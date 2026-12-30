@@ -114,3 +114,13 @@ def generate_ai_response(messages: list):
 
     )
     return response.choices[0].message.content
+
+def get_session_messages_count(
+    db: Session,
+    session_id: int
+):
+    return (
+        db.query(Message)
+        .filter(Message.session_id == session_id)
+        .count()
+    )

@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 from datetime import datetime
-
+from typing import List
 class CreateSessionRequest(BaseModel):
     title: str = Field(
         default="New Chat",
@@ -28,3 +28,7 @@ class MessageResponse(BaseModel):
     role: str
     content: str
     timestamp: datetime
+
+class MessageListResponse(BaseModel):
+    messages: List[MessageResponse]
+    total: int
