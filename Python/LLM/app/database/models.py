@@ -1,5 +1,13 @@
-from sqlalchemy import Column, Integer, String
 
+from sqlalchemy import (
+    Column,
+    Integer, 
+    String, 
+    ForeignKey,
+    DateTime, 
+    Text
+)
+from sqlalchemy.sql import func
 from app.database.database import Base
 
 class User(Base):
@@ -21,4 +29,50 @@ class User(Base):
         nullable=False
     )    
     
-    
+
+class ChatSession(Base):
+    __tablename__ = "chat_sessions"
+
+    id = Column(
+        Integer, 
+        primary_key=True, 
+        index=True
+    )
+    user_id = Column(
+        Integer, 
+        ForeignKey("users.id"),
+        nullable=False
+    )
+    title = Column(
+        String(255),
+        nullable=False,
+        default="New Chat"
+    )
+
+class Message(Base):
+    __tablename__ = "messages"
+
+    id = Column(
+        Integer, 
+        primary_key=True, 
+        index=True
+    )
+    session_id = Column(
+        Integer, 
+        ForeignKey("chat_sessions.id"),
+        nullable=False,
+        index=True
+    )
+    role = Column(
+        String(50),
+        nullable=False
+    )
+    content = Column(
+        Text,
+        nullable=False
+    )
+    created_at = Column(
+        DateTime,
+        nullable=False,
+        server_default=func.now()
+    )
