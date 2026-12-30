@@ -12,4 +12,5 @@ class SessionResponse(BaseModel):
     title: str
 
 class SessionListResponse(BaseModel):
-    sessions: list[SessionResponse]
+    id: int
+    title: str

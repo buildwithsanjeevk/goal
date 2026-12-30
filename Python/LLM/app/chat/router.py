@@ -9,7 +9,11 @@ from app.chat.schema import (
     SessionListResponse,
     SessionResponse,
 )
-from app.chat.service import create_chat_session, get_user_sessions
+from app.chat.service import (
+    create_chat_session, 
+    get_user_sessions, 
+    get_session_by_id
+)
 
 router = APIRouter(
     prefix="/chat",
@@ -38,15 +42,36 @@ def create_session(
 
 @router.get(
     "/sessions",
-    response_model=SessionListResponse,
+    response_model=list[SessionListResponse],
     status_code=status.HTTP_200_OK
 )
 def list_sessions(
     db: Session = Depends(get_db),
     current_user = Depends(get_current_user)
 ):
-    sessions = get_user_sessions(
+    return get_user_sessions(
         db=db,
         user_id=current_user.id
     )
-    return SessionListResponse(sessions=sessions)
+
+@router.get(
+    "/sessions/{session_id}",
+    response_model=SessionResponse,
+    status_code=status.HTTP_200_OK
+)
+def get_session(
+    session_id: int,
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    session = get_session_by_id(
+        db=db,
+        session_id=session_id,
+        user_id=current_user.id
+    )
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Session not found"
+        )
+    return session

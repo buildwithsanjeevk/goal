@@ -26,3 +26,17 @@ def get_user_sessions(
         .order_by(ChatSession.id.desc())
         .all() 
     )
+
+def get_session_by_id(
+    db: Session, 
+    session_id: int,
+    user_id: int
+):
+    return (
+        db.query(ChatSession)
+        .filter(
+            ChatSession.id == session_id, 
+            ChatSession.user_id == user_id
+        )
+        .first()
+    )
