@@ -40,3 +40,20 @@ def get_session_by_id(
         )
         .first()
     )
+
+def delete_chat_session(
+    db: Session, 
+    session_id: int,
+    user_id: int
+):
+    session = db.query(ChatSession).filter(
+                    ChatSession.id == session_id, 
+                    ChatSession.user_id == user_id
+                ).first()
+    if session is None:
+        return False
+    
+    db.delete(session)
+    db.commit()
+    return True
+    

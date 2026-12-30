@@ -8,6 +8,8 @@ from sqlalchemy import (
     Text
 )
 from sqlalchemy.sql import func
+from sqlalchemy.orm import relationship
+
 from app.database.database import Base
 
 class User(Base):
@@ -49,6 +51,12 @@ class ChatSession(Base):
         default="New Chat"
     )
 
+    messages = relationship(
+        "Message", 
+        back_populates="chat_session", 
+        cascade="all, delete-orphan"
+    )
+
 class Message(Base):
     __tablename__ = "messages"
 
@@ -76,3 +84,8 @@ class Message(Base):
         nullable=False,
         server_default=func.now()
     )
+
+    session = relationship(
+        "ChatSession",
+        back_populates="messages"
+    )    

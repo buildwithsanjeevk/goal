@@ -12,7 +12,8 @@ from app.chat.schema import (
 from app.chat.service import (
     create_chat_session, 
     get_user_sessions, 
-    get_session_by_id
+    get_session_by_id,
+    delete_chat_session
 )
 
 router = APIRouter(
@@ -75,3 +76,26 @@ def get_session(
             detail="Session not found"
         )
     return session
+
+
+@router.delete(
+    "/sessions/{session_id}",
+)
+def delete_session(
+    session_id: int,
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    is_deleted = delete_chat_session(
+        db=db,
+        session_id=session_id,
+        user_id=current_user.id
+    )
+    if not is_deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Session not found"
+        )
+    return {
+        "message": "Session deleted successfully"
+    }
